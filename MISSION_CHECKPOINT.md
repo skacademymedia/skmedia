@@ -33,3 +33,11 @@ Detailed three-level validation: `evidence/blockers.md`. Provenance: `evidence/s
 ## Resume point
 
 Independent review and code freeze are complete. The current code and V1.3 report, source manifest, worker ledger, blocker record and checkpoint have been reconciled. No further local ASR/alignment work is executable without a qualified model artifact or published authorized egress. VPS, live service, hosted schedule and release work remain gated by their validated external prerequisites. On resumption, start from the committed checkpoint; do not restart from the V1.2 checkpoint.
+
+## Cloud environment continuation — 2026-12-05 UTC
+
+- The current Cloud environment is connected/running. Managed rootless Docker 29.9.2 was confirmed. The saved install script rebuilt the pinned image from cache and passed **119/119 tests in 22.454 seconds** in the hardened, no-network container.
+- The local API startup smoke passed health `200`, anonymous status `401`, and authenticated status `200` using a synthetic ephemeral token, temporary filesystems, and no network or published port. The container was stopped and removed. A first smoke attempt used a 4096-byte output cap below the worker's 1 MiB minimum; a corrected isolated configuration passed.
+- Onboarding draft revision 7 saves the tested local startup smoke in `start_skill`; the install script and prior egress draft were preserved. The update requires publish and is not active. Current policy remains restricted, has no custom hosts, and has no secret/runtime/outbound identity bindings. Only SSH port 22 is listed; no SSH agent identity is available.
+- No connected Google Drive/Sheets, Posting Engine, or recurring hosted scheduling tool is available in this task. Current attachments still contain only the duplicate V1.2/V1.3 prompts; the separate VPS TXT and approved plan/HES/BOS/research audit are missing. Do not request the excluded CCE Master Context Handoff.
+- Repository is clean at `652131c9e1ef7125389c56dafbd515131c642483`, and `origin/main` reads back the same SHA. The integrated mission remains **INCOMPLETE — NOT ACCEPTED**. Resume from this checkpoint after the missing documents, secure access/identities, approved assets/contracts, and hosted schedule/release path are made available.
