@@ -12,6 +12,9 @@ Checkpoint time: 2026-12-05 (Asia/Kolkata). Mission remains resumable.
   `c2d1b49ec60370f9080504e24ce589dcf19e11f0` on `work`. `git ls-remote` exposed
   no remote refs; no push was attempted, and remote privacy/main-branch state is
   unverified.
+- Final delta review checked HEAD `69f2e179a33db780e4a4e7b8cf6655271b632af4`;
+  use `git rev-parse HEAD` for the exact current documentation/checkpoint commit
+  after this review evidence is committed. Working branch remains `work`.
 - User attachment SHA-256:
   `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e`.
 - ER01 attempt `ER01-source-audit-20261205-01`: source inventory and three-level
@@ -28,6 +31,9 @@ Checkpoint time: 2026-12-05 (Asia/Kolkata). Mission remains resumable.
   returned `INCOMPLETE — NOT ACCEPTED for the mission objective`; the verdict is
   preserved in `evidence/independent_review.md`. Response is in
   `evidence/review_disposition.md`.
+- ER08 attempt `ER08-final-delta-01` reviewed the internal-network and
+  immutable-image changes and the refreshed checkpoint; its verdict remains
+  `INCOMPLETE — NOT ACCEPTED` in `evidence/independent_review_final.md`.
 - Actual Bee dispatch identities, scopes, accepted handoffs and resource
   visibility limits are recorded in `evidence/worker_ledger.md`.
 - Cloud environment draft saved repeatable local build/test instructions,

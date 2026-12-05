@@ -47,3 +47,8 @@ The original report remains unchanged at `evidence/independent_review.md`.
   behavior. The updated Compose template is re-parsed with placeholder image
   coordinates and token; no image is pulled by that parse-only check.
 - The overall verdict remains `INCOMPLETE — NOT ACCEPTED`.
+- Final delta attempt `ER08-final-delta-01` reviewed HEAD
+  `69f2e179a33db780e4a4e7b8cf6655271b632af4`. It confirmed that `internal: true`
+  removes container egress for the current scaffold and that the Compose image
+  reference now requires an OCI manifest digest. It found no basis to upgrade
+  the mission verdict; its separate report is `evidence/independent_review_final.md`.

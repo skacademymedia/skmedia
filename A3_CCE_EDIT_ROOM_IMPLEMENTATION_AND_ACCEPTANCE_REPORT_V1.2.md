@@ -14,7 +14,7 @@ The implementation is committed locally as `c2d1b49ec60370f9080504e24ce589dcf19e
 - Calendar: IST 10:00 admission, frozen D+10 date, Sunday skip, two-year eligible-date enumeration, exact four-account × four-time assignment arithmetic and explicitly supplied style/time mapping.
 - Manifest/compiler: explicit eight positions, six occupied/two blank, five default junctions, shared media hashes and duration arithmetic, path-root containment and digest verification, five-stage serial FFmpeg argv generation that avoids overwrites.
 - API scaffold: public health, token-protected status and manifest validation only. No shell, URL fetch, render submission, registry, Drive, or production schedule route exists.
-- Documentation/checkpoint: `README.md`, `MISSION_CHECKPOINT.md`, `evidence/source_manifest.md`, `evidence/blockers.md`, `evidence/worker_ledger.md`, `evidence/independent_review.md`, and `evidence/review_disposition.md`.
+- Documentation/checkpoint: `README.md`, `MISSION_CHECKPOINT.md`, `DEPENDENCY_LICENSES.md`, `evidence/source_manifest.md`, `evidence/blockers.md`, `evidence/worker_ledger.md`, `evidence/independent_review.md`, `evidence/independent_review_final.md`, and `evidence/review_disposition.md`.
 
 ## Verification evidence
 
@@ -38,7 +38,7 @@ The implementation is committed locally as `c2d1b49ec60370f9080504e24ce589dcf19e
 | ER05 render | Synthetic mechanics verified | FFmpeg test fixture passed; no approved footage, narration, four real reels, semantic/visual review or real durations. |
 | ER06 cloud/controller integration | Not qualified | Repository skill and limited API scaffold exist. No cloud task credential, supported hosted invocation, TLS endpoint, remote jobs, Drive, or schedule. |
 | ER07 integration/fault suite | Local limited tests | Calendar, API, manifest and synthetic render covered. No live idempotency/uncertain-effect, consumer, cloud continuation or real source tests. |
-| ER08 independent review | Complete: `INCOMPLETE — NOT ACCEPTED` | Independent reviewer reran all 19 tests locally and in the hardened container. Findings/disposition: `evidence/independent_review.md` and `evidence/review_disposition.md`. |
+| ER08 independent review | Complete: `INCOMPLETE — NOT ACCEPTED` | Independent reviewer reran all 19 tests locally and in the hardened container, then confirmed the final Compose/configuration delta. Findings/disposition: both independent review files and `evidence/review_disposition.md`. |
 | ER09 inactive deployment | Blocked | No authorized current SSH origin/key/host observation, target inventory, resources or deployment receipt. No remote effect attempted. |
 | ER10 release/natural run | Not authorized/qualified | Reserved production release and scheduler enablement gates remain unmet; no schedule configured or enabled. |
 

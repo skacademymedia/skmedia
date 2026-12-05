@@ -8,7 +8,7 @@ labels. Their outputs were reviewed and incorporated by the Queen.
 | `/root/source_audit` | `ER01-source-audit-20261205-01` | Workspace-only source inventory and blocker validation | Accepted; no external systems accessed. |
 | `/root/calendar_validator` | `ER03-ER07-calendar-001` | Calendar and exact 16-row internal assignment validator; six fixture tests | Accepted after Queen verified code and incorporated explicit style/time mapping from supplied prompt. No registry schema or write integration. |
 | `/root/manifest_renderer` | Dispatch path `/root/manifest_renderer`; worker did not provide a distinct attempt UUID | Manifest validation and initial render compiler plus seven fixture tests | Accepted after Queen integrated subsequent asset containment, serial render correction and real synthetic FFmpeg integration. No real approved media. |
-| `/root/independent_review` | `ER08-review-01` | Independent review of frozen local candidate and rerun of all 19 tests | Accepted as an independent adverse review; original verdict remains `INCOMPLETE — NOT ACCEPTED`. Findings and disposition preserved separately. |
+| `/root/independent_review` | `ER08-review-01`; `ER08-final-delta-01` | Independent review of frozen local candidate, reran all 19 tests, then reviewed final Compose/checkpoint delta | Accepted as independent adverse reviews; both verdicts remain `INCOMPLETE — NOT ACCEPTED`. Original findings and final delta evidence are preserved separately. |
 
 The collaboration interface exposed canonical task identities and completion
 messages, but did not expose model identity, tool inventory per worker, active
