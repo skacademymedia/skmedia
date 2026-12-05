@@ -1,0 +1,42 @@
+name: a3-cce-edit-room
+services:
+  worker:
+    # Deployment requires a published immutable OCI digest. Local tests build
+    # the Dockerfile directly and do not use this deployment reference.
+    image: ${EDIT_ROOM_IMAGE_REPOSITORY:?Set the approved immutable image repository}/a3-cce-edit-room@sha256:${EDIT_ROOM_IMAGE_DIGEST:?Set the verified image manifest digest}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 4g
+    cpus: 2.0
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - edit_room_state:/var/lib/edit-room
+      - edit_room_scratch:/scratch
+    ports:
+      - "127.0.0.1:8780:8780"
+    environment:
+      EDIT_ROOM_BIND: 0.0.0.0
+      EDIT_ROOM_PORT: "8780"
+      EDIT_ROOM_API_TOKEN: ${EDIT_ROOM_API_TOKEN:?Set EDIT_ROOM_API_TOKEN outside the repository}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/health',timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks: [edit_room]
+
+volumes:
+  edit_room_state:
+  edit_room_scratch:
+
+networks:
+  edit_room:
+    driver: bridge
+    internal: true
