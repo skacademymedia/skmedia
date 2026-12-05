@@ -39,7 +39,7 @@ Agent dispatches completed; no worker sessions remain active. Shared collaborati
 
 The integrated code was also qualified inside the final local hardened Docker image: **103/103 tests passed in 21.338s**. Root-discovery and container results are separate runs. Neither constitutes target, hosted, real-media or live-service acceptance.
 
-## V1.3 final independent delta
+## V1.3 previous independent delta (before prepared-audio cap)
 
 | Worker identity | ER assignment / accepted contribution | Final scope limit |
 |---|---|---|
@@ -47,3 +47,12 @@ The integrated code was also qualified inside the final local hardened Docker im
 | Queen `/root` | Integrated the reviewer corrections, reran the pinned root suite (**117/117 in 23.938s**) and current hardened image suite (**117/117 in 24.470s**), ran final API smoke (200/401/200), updated Compose/runtime contract and acceptance evidence, and pushed code commit `73debe84b240fd2cf55d94b5e1de7b6a53867410`. | Does not self-certify ER08 or the operational mission acceptance. |
 
 The independent reviewer reports no further fixable local defect in the reviewed deltas. The request deadline does not preempt an already-running synchronous probe/database/filesystem operation; it rejects late responses. The output-store guard is process-local and not a host quota; FFmpeg `-fs` can overshoot by a final write chunk. Both limits require host/proxy qualification and filesystem quotas for target deployment. Earlier V1.3 review rows above preserve their respective historical snapshots and test counts.
+
+## V1.3 prepared-audio cap and attestation review
+
+| Worker identity | ER assignment / accepted contribution | Final scope limit |
+|---|---|---|
+| `/root/independent_review` | ER08 final audio delta: independently reviewed prepared-audio output cap, schema 1.2 sidecar, and controller attestation. It found that an injected report claiming 1,048,577 bytes against a 1,048,576-byte cap was accepted; the Queen added strict size/cap validation and rejection regressions. Final hardened Docker rerun on image `sha256:18a5440542c18fe53202a91e509a076b3c8d8ff1c946738c46a34424f2a3a036` passed **119/119 in 26.048s**; Compose parse, compileall and diff-check passed. | Local source/image and synthetic fixture review only. The injected provider report remains unauthenticated; no VPS, approved media, live service, hosted schedule or production effect was verified. Final mission verdict remains **INCOMPLETE — NOT ACCEPTED**. |
+| Queen `/root` | Added `max_output_bytes` with default 512 MiB, FFmpeg `-fs`, schema 1.2 measured output metadata, and controller validation. Root venv suite passed **119/119 in 27.116s**, local hardened Docker suite passed **119/119 in 20.372s**, final API smoke returned 200/401/200, and code commits `aeba5ff5a281a6583c1bd5d2b57dc75cd4abf7c0` / `6ce8c12b8871cbb57a7e5b4f671f3feb8d5e8354` were pushed and read back. | Does not self-certify ER08 or production acceptance; the output cap does not replace host quotas and provider authority remains an external gate. |
+
+The independent reviewer found and verified the correction to the only new local defect in this audio-cap delta. Earlier findings, timeouts, and local resource guard limitations remain as recorded above.
