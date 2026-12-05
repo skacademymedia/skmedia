@@ -1,95 +1,35 @@
-# MISSION_CHECKPOINT — A3-CCE-ER-V1.2
+# Mission Checkpoint — A3-CCE-ER-V1.3
 
-Checkpoint time: 2026-12-05 (Asia/Kolkata). Mission remains resumable.
+Checkpoint date: 2026-12-05 UTC. Status: **INCOMPLETE — NOT ACCEPTED**.
 
-## Baseline and accepted local work
+## Current verified state
 
-- Initial checkout `/workspace/skmedia` was an unborn Git branch (`work`) with
-  no HEAD and no project files; `origin` is configured as
-  `https://github.com/skacademymedia/skmedia.git`. The branch baseline is not a
-  verified upstream commit.
-- The local implementation is now root commit
-  `c2d1b49ec60370f9080504e24ce589dcf19e11f0` on `work`. `git ls-remote` exposed
-  no remote refs; no push was attempted, and remote privacy/main-branch state is
-  unverified.
-- Final delta review checked HEAD `69f2e179a33db780e4a4e7b8cf6655271b632af4`;
-  use `git rev-parse HEAD` for the exact current documentation/checkpoint commit
-  after this review evidence is committed. Working branch remains `work`.
-- User attachment SHA-256:
-  `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e`.
-- ER01 attempt `ER01-source-audit-20261205-01`: source inventory and three-level
-  blocker review saved in `evidence/source_manifest.md` and
-  `evidence/blockers.md`.
-- ER03/ER07 attempt `ER03-ER07-calendar-001`: IST D+10/Sunday/calendar/16-row
-  deterministic implementation and six tests.
-- ER05 attempt `/root/manifest_renderer`: six-of-eight manifest validation and
-  FFmpeg serial render plan with seven original tests; later integration defect
-  corrected and regression coverage expanded.
-- ER02/ER06 worker scaffold implemented directly in this checkout. No actual
-  remote credentials, registry adapters, VPS deployment, or hosted schedule.
-- ER08 attempt `ER08-review-01` independently reviewed the candidate and
-  returned `INCOMPLETE — NOT ACCEPTED for the mission objective`; the verdict is
-  preserved in `evidence/independent_review.md`. Response is in
-  `evidence/review_disposition.md`.
-- ER08 attempt `ER08-final-delta-01` reviewed the internal-network and
-  immutable-image changes and the refreshed checkpoint; its verdict remains
-  `INCOMPLETE — NOT ACCEPTED` in `evidence/independent_review_final.md`.
-- Actual Bee dispatch identities, scopes, accepted handoffs and resource
-  visibility limits are recorded in `evidence/worker_ledger.md`.
-- Cloud environment draft saved repeatable local build/test instructions,
-  future-task startup instructions, and restricted Google API/download egress
-  additions. The draft requires user save and publish; no Google credentials
-  are configured, and the rules are not yet applied to this running instance.
+- Repository `/workspace/skmedia`, branch `work`. Code commit `73debe84b240fd2cf55d94b5e1de7b6a53867410` and earlier commits `bb996f70c42e1e2be173cf1b7b4808cde9992218` / `0f9c867bdb4e08d35f5fd465577c80299dd232f1` were pushed normally; final remote readback matched `73debe84b240fd2cf55d94b5e1de7b6a53867410`. The report/checkpoint/ledger evidence delta is being committed separately.
+- Current pinned root venv suite: **117/117 passed in 23.938 seconds**. Current hardened Docker suite: **117/117 passed in 24.470 seconds** as UID 10001 with read-only root, no network, all capabilities dropped, no-new-privileges, 4 GB / 2 CPU and 512 MiB temporary test storage. Independent Docker rerun also passed 117/117 in 24.002 seconds. Fixtures are synthetic; no approved production content or live service was used.
+- Compose parses with review-only placeholders. `python3 -m compileall -q src tests` and `git diff --check` pass.
+- Local image `a3-cce-edit-room:local-qualification-v1.3`: ID `sha256:0a64bbb074eceb774818722f925afa60c7821dcc3635b783a6cf9f2819f2974a`, size 852,322,539 bytes, runtime user `10001:10001`. It contains NumPy 2.2.6, ONNX Runtime 1.22.1 and Silero model SHA-256 `f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31`. This is a local image ID, not a published OCI digest.
+- Current-image API smoke: health `200`, anonymous status `401`, authenticated status `200`. The smoke container was stopped; no runtime service remains active.
+- Independent ER08 delta review of the request checks and logical output-store guard is complete. It confirmed 117/117 tests on the final image and retains the adverse integrated verdict.
 
-## Local verification
+## Implemented and locally qualified
 
-- 19 tests passed inside the built non-root Docker container, including a
-  synthetic 6-clip, 2-xfade, Tamil-caption fixture, H.264/AAC, 1080x1920/30fps
-  and probed duration. No approved source assets or narration were used.
-- Image built with pinned base digest
-  `python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e`.
-  The local qualification image has a local image ID recorded in the report;
-  it is not pushed to a registry or installed on the VPS.
-- FFmpeg, ffprobe, libass subtitles, libx264, AAC, and Noto Sans Tamil were
-  present in the image. Installed Debian versions are listed in the report.
-- Compose configuration parses with local placeholder image coordinates and
-  token only. Its bridge is internal/no-egress; the scratch volume still has no
-  enforced 20 GB quota. API startup
-  and authenticated manifest-validation smoke check passed in a disposable
-  hardened container; the generated token was ephemeral and not saved.
-- Synthetic output and temporary test fixtures were deleted after each run.
+Reusable skill; deterministic IST calendar and sixteen assignments; durable batch/job admission and recovery; v2 content/style slot-map self-consistency binding; bounded source/output media probes; generic source-video envelope and reported pixel-format measurement; FFmpeg speech-aware silence trimming using pinned Silero VAD; exact approved-text subtitle checks bounded by prepared audio duration; serial rendering and interruption receipts; per-stage `-fs` cap reduced against a process-local logical output-store cap; request read/dispatch/response deadline checks; restricted authenticated API and HTTPS client; controller, Drive receipt and registry staging adapters; Docker candidate and pinned dependency/license evidence.
 
-## Next eligible work
+The output tree is scanned for regular files and unreadable subtrees fail closed; stages are serialized within one worker process. The effective stage cap is persisted. FFmpeg `-fs` can overshoot by the final write chunk, and this process-local guard cannot constrain other processes or replace host-enforced filesystem quotas. Request deadlines are checked on socket reads and response boundaries; synchronous probe/database work already in progress is not forcibly preempted and may finish local durable effects before a 408 response. Compose requires explicit benchmarked values for stage timeout, file/store caps and request deadline.
 
-1. Receive/retrieve the exact controlling deployment plan, HES, BOS, current
-   context handoff, skills audit, SSH handoff, and current environment contracts
-   through an authorized source. Reconcile them before claiming full
-   Harness/Bees compliance.
-2. Qualify the exact authorized SSH origin with strict host identity and run
-   read-only VPS inventory/resource checks. Current cloud task lacks the
-   historical Windows SSH profile/key; no key was transferred or grant created.
-3. Obtain authorized read-only live schemas for source Media, Script and
-   Posting registries; account registry; current Posting Engine consumer,
-   dedupe/ownership/safe-activation contract; approved Drive identity/folder;
-   captions/music policy; approved selected-slot map and current eligible
-   assets. Do not write any live registry cells.
-4. Add narrow registry and Drive adapters only after the exact live contracts
-   and supported authentication mechanism are known. Keep live writes disabled.
-5. Complete narration trimming, Tamil/English/Tanglish alignment and actual
-   real-media editorial pilot; obtain independent review on frozen approved
-   inputs and regressions.
-6. Complete worker security/capacity controls (including bounded scratch disk),
-   authenticated remote job/recovery API, TLS proxy, persistent receipts,
-   rollback and target health checks on the authorized VPS.
-7. Qualify the dedicated hosted Codex Plus controller, skill invocation,
-   continuation/quota and supported single daily 10:00 IST trigger from the
-   actual origin. Do not enable the production task until release authorization
-   and all acceptance gates are recorded.
+VAD only protects likely speech intervals. It is not ASR, forced alignment, Tamil word recognition, or proof of complete speech preservation. The local subtitle validator still needs qualified per-word timings from a real recognition/alignment path.
 
-## Unresolved effects / protected boundary
+## Remaining blockers and gates
 
-No VPS effect, Drive upload, live sheet mutation, `REEL` status write, schedule
-activation, credential grant, shared service change, deletion, or social
-publication was attempted. Production effects are therefore not in-flight.
-The exact reserved owner authorization for production release is not present in
-this workspace; only the plan approval is described in the prompt.
+1. Approved Deployment Plan V1.2, Harness Engineering Standard V1.2, Bees Orchestration Standard V1.2, research audit and separate VPS TXT are Owner-reported as supplied/approved but are not mounted in this workspace. The CCE Master Context Handoff is explicitly excluded and is not a prerequisite.
+2. Current VPS identity/credential path, strict host verification, resource inventory, existing-service health and host-enforced filesystem quotas are unavailable. No target connection or deployment occurred.
+3. No authorized Google identity, live schema/consumer/lock contract, Drive destination, approved 24-clip package, narration/Audio Doc, SEO/caption policy or actual content-specific slot maps are mounted. No upload or registry write occurred.
+4. No Tamil-capable ASR/forced aligner or approved speech fixture is qualified. Silero VAD is installed and tested with synthetic fixtures only. Access to `openaipublic.azureedge.net` failed with proxy 403; cloud draft revision 6 adds that hostname but is unpublished.
+5. Cloud configuration has no verified hosted recurring task/trigger or production credential binding. No local/VPS cron substitute was created.
+6. Distinct owner authorization for live Drive uploads, Posting Registry writes, `REEL` activation and production schedule activation is not evidenced or exercised.
+
+Detailed three-level validation: `evidence/blockers.md`. Provenance: `evidence/source_manifest.md`. Actual worker identities and scopes: `evidence/worker_ledger.md`. Independent reviews: `evidence/independent_review_v1.3.md`. Inactive target procedure: `docs/vps-deployment-and-rollback-runbook-v1.3.md`.
+
+## Resume point
+
+Finish independent review and freeze the current source delta. Update the V1.3 report, source hashes and ledger; commit and normally push the implementation/evidence; verify remote readback. Then continue any further locally executable ASR/runtime work only when qualified artifacts and dependencies are accessible. VPS, live service, hosted schedule and release work remain gated by their stated external prerequisites. Preserve commits and evidence; do not restart from the V1.2 checkpoint.
