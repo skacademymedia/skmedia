@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "render"))
 from a3_cce_edit_room.batch import (BatchContractError, BatchInterrupted, admit_batch,
                                     resume_batch, validate_batch_manifests)
 from a3_cce_edit_room.calendar import IST, STYLES
-from test_render import sample_manifest
+from test_render import refresh_approved_slot_map, sample_manifest
 
 
 def fixture_batch():
@@ -19,6 +19,7 @@ def fixture_batch():
     for style_index, style in enumerate(STYLES):
         manifest = sample_manifest()
         manifest["style_id"] = style
+        refresh_approved_slot_map(manifest)
         manifest["export"]["output_path"] = f"FIXTURE_001/{style}.mp4"
         for slot in manifest["slots"]:
             if not slot["occupied"]:
@@ -129,6 +130,8 @@ class BatchTests(unittest.TestCase):
             for manifest in second[1:]:
                 manifest["content_id"] = "CONTENT_FIXTURE_002"
                 manifest["offer_id"] = "OFFER_FIXTURE_002"
+            for manifest in second:
+                refresh_approved_slot_map(manifest)
             with self.assertRaisesRegex(BatchContractError, "already admitted"):
                 admit_batch(runner, second, run_at=run_at, edit_revision="edit-r1")
 
@@ -138,6 +141,7 @@ class BatchTests(unittest.TestCase):
                         run_at=datetime(2026, 12, 5, 9, 59, tzinfo=IST), edit_revision="r1")
         bad = fixture_batch()
         bad[3]["style_id"] = "STYLE_03"
+        refresh_approved_slot_map(bad[3])
         with self.assertRaisesRegex(BatchContractError, "STYLE_01 through STYLE_04"):
             validate_batch_manifests(bad)
 

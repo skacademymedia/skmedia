@@ -42,6 +42,7 @@ services:
       EDIT_ROOM_MAX_UPLOAD_BYTES: ${EDIT_ROOM_MAX_UPLOAD_BYTES:?Set per-file asset upload cap after VPS capacity review}
       EDIT_ROOM_MAX_ASSET_STORE_BYTES: ${EDIT_ROOM_MAX_ASSET_STORE_BYTES:?Set total asset-store cap after VPS capacity review}
       EDIT_ROOM_STAGE_TIMEOUT_SECONDS: ${EDIT_ROOM_STAGE_TIMEOUT_SECONDS:?Set FFmpeg timeout after representative workload benchmark}
+      EDIT_ROOM_MAX_OUTPUT_BYTES: ${EDIT_ROOM_MAX_OUTPUT_BYTES:?Set per-stage output file cap after workload benchmark}
       EDIT_ROOM_API_TOKEN: ${EDIT_ROOM_API_TOKEN:?Set EDIT_ROOM_API_TOKEN outside the repository}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/health',timeout=2)"]

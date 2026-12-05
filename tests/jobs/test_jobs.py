@@ -12,7 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from a3_cce_edit_room.jobs import (IdentityConflict, JobError, JobRunner, StageBlocked,
                                    _bounded_probe_call, probe_source_media,
-                                   validate_final_output_probe)
+                                   validate_final_output_probe,
+                                   validate_source_video_profile)
+from a3_cce_edit_room.render import slot_selection_sha256
 
 
 def write_asset(root: Path, relative: str, content: bytes) -> str:
@@ -39,10 +41,33 @@ def fixture_manifest(asset_root: Path, output_name: str = "batch/style_01.mp4"):
     subtitle_digest = write_asset(asset_root, "captions/shared.ass", b"synthetic subtitle")
     output_relative = Path(output_name)
     (asset_root.parent / "out" / output_relative.parent).mkdir(parents=True, exist_ok=True)
+    content_id = "FIXTURE_001"
+    offer_id = "OFFER_FIXTURE_001"
+    style_id = "STYLE_01"
+    occupied_slots = [slot["slot_id"] for slot in slots if slot["occupied"]]
+    approval_ref = "fixture:FIXTURE_001:STYLE_01"
+    revision = "fixture-map-rev-1"
+    source_record_sha256 = hashlib.sha256(b"approved test slot map").hexdigest()
+    selection_sha256 = slot_selection_sha256(
+        content_id=content_id,
+        offer_id=offer_id,
+        style_id=style_id,
+        revision=revision,
+        approval_ref=approval_ref,
+        source_record_sha256=source_record_sha256,
+        occupied_slots=occupied_slots,
+    )
     return {
-        "schema_version": "a3-cce-edit-manifest/v1",
-        "content_id": "FIXTURE_001", "offer_id": "OFFER_FIXTURE_001",
-        "style_id": "STYLE_01", "slots": slots,
+        "schema_version": "a3-cce-edit-manifest/v2",
+        "content_id": content_id, "offer_id": offer_id,
+        "style_id": style_id, "slots": slots,
+        "approved_slot_map": {
+            "approval_ref": approval_ref,
+            "revision": revision,
+            "source_record_sha256": source_record_sha256,
+            "occupied_slots": occupied_slots,
+            "selection_sha256": selection_sha256,
+        },
         "junctions": [{"type": "cut"}, {"type": "xfade", "duration_s": 0.3},
                       {"type": "cut"}, {"type": "xfade", "duration_s": 0.3},
                       {"type": "cut"}],
@@ -127,6 +152,32 @@ class JobRunnerTests(unittest.TestCase):
         self.assertEqual([s["stage_name"] for s in first["stages"]],
                          ["preflight", "render_01", "render_02", "render_03",
                           "render_04", "render_05"])
+
+    def test_ffmpeg_plan_has_a_bounded_file_size_for_every_render_stage(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="bounded-output")
+        with self.runner._connect() as db:
+            stages = db.execute("SELECT stage_name, argv_json, output_path FROM stages "
+                                "WHERE job_id=? AND ordinal>0 ORDER BY ordinal",
+                                (receipt["job_id"],)).fetchall()
+        for stage in stages:
+            command = json.loads(stage["argv_json"])
+            cap_index = command.index("-fs")
+            self.assertEqual(int(command[cap_index + 1]), self.runner.max_output_bytes)
+            self.assertEqual(command[-1], stage["output_path"])
+
+    def test_stage_at_file_size_cap_becomes_uncertain(self):
+        self.runner.max_output_bytes = 1_048_576
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="at-output-cap")
+
+        def fake_popen(argv, **kwargs):
+            Path(argv[-1]).write_bytes(bytes(self.runner.max_output_bytes))
+            return FakeProcess(argv, create_output=False)
+
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen):
+            with self.assertRaisesRegex(StageBlocked, "size cap"):
+                self.runner.run(receipt["job_id"])
+        result = self.runner.status(receipt["job_id"])
+        self.assertEqual(result["stages"][1]["status"], "UNCERTAIN")
 
     def test_identity_replay_with_changed_manifest_is_rejected(self):
         self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
@@ -227,6 +278,26 @@ class JobRunnerTests(unittest.TestCase):
         self.assertEqual(kwargs["stderr_limit"], 4_096)
         self.assertEqual(measured["duration_seconds"], 2.0)
         self.assertEqual(measured["streams"][0]["codec_name"], "h264")
+
+    def test_source_video_profile_is_measured_and_envelope_bounded(self):
+        profile = validate_source_video_profile(
+            {"codec_name": "h264", "width": 3840, "height": 2160,
+             "pix_fmt": "yuv420p", "avg_frame_rate": "30000/1001"},
+            slot_id="S1_S1",
+        )
+        self.assertEqual(profile["width"], 3840)
+        self.assertEqual(profile["height"], 2160)
+        self.assertEqual(profile["frame_rate"], "30000/1001")
+        self.assertAlmostEqual(profile["frame_rate_fps"], 29.97003, places=4)
+
+        for invalid in (
+            {"codec_name": "h264", "width": 0, "height": 1920, "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 7680, "height": 4321, "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "240/1"},
+            {"codec_name": "", "width": 1920, "height": 1080, "avg_frame_rate": "30/1"},
+        ):
+            with self.assertRaises(JobError):
+                validate_source_video_profile(invalid, slot_id="S1_S1")
 
     def test_ffprobe_pipe_reader_enforces_streaming_output_bound(self):
         command = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x' * 200000)"]

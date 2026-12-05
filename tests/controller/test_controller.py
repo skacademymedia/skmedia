@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "render"))
 from a3_cce_edit_room.audio import AudioPreparationReport
+from a3_cce_edit_room.vad import SpeechInterval
 from a3_cce_edit_room.batch import validate_batch_manifests
 from a3_cce_edit_room.calendar import STYLES
 from a3_cce_edit_room.controller import (
@@ -24,7 +25,7 @@ from a3_cce_edit_room.controller import (
 from a3_cce_edit_room.drive_delivery import DeliveryReceipt
 from a3_cce_edit_room.posting_registry import BatchReceipt, PreparedBatch, ReleaseGate
 from a3_cce_edit_room.subtitles import align_approved_text, render_ass
-from test_render import sample_manifest
+from test_render import refresh_approved_slot_map, sample_manifest
 
 
 BATCH_ID = "erb-0123456789abcdef0123456789abcdef"
@@ -61,11 +62,15 @@ def fake_audio_report():
         normalization_gain_db=2.5,
         silence_threshold_dbfs=-55.0,
         detected_silence=(),
+        speech_intervals=(SpeechInterval(0.0, 11.4, 0.99),),
+        speech_detector="Silero VAD ONNX CPU / 16 kHz / threshold 0.5 / 0.2 s pad",
+        vad_model_revision="446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+        vad_model_sha256="f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
         removed_silence=(),
         retained_segments=(),
         source_unchanged=True,
         mechanical_non_silent_content_preserved=True,
-        speech_completeness="NOT_ASSESSED_FFMPEG_ONLY",
+        speech_completeness="VAD_SPEECH_SPANS_PROTECTED_ASR_NOT_ASSESSED",
         caption_alignment="NOT_ASSESSED",
         clipping_check="PASS_PEAK_BELOW_-0.1_DBFS",
     )
@@ -78,6 +83,7 @@ def fixture_manifests():
         manifest["content_id"] = CONTENT_ID
         manifest["offer_id"] = OFFER_ID
         manifest["style_id"] = style
+        refresh_approved_slot_map(manifest)
         manifest["export"]["output_path"] = f"{CONTENT_ID}/{style}.mp4"
         for slot in manifest["slots"]:
             if not slot["occupied"]:

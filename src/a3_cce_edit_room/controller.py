@@ -526,8 +526,14 @@ def _verify_narration_inputs(
         or report.output_duration_seconds <= 0
     ):
         raise ControllerBlocked("audio preparation report has invalid output identity/timing")
-    if report.speech_completeness != "NOT_ASSESSED_FFMPEG_ONLY":
-        raise ControllerBlocked("audio report must preserve the explicit FFmpeg-only speech-completeness limitation")
+    if report.speech_completeness != "VAD_SPEECH_SPANS_PROTECTED_ASR_NOT_ASSESSED":
+        raise ControllerBlocked("audio report must attest that VAD speech spans were protected")
+    if (
+        not report.speech_intervals
+        or report.vad_model_revision != "446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4"
+        or report.vad_model_sha256 != "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
+    ):
+        raise ControllerBlocked("audio report lacks pinned speech-detection evidence")
     if inputs.asr_timing_basis != "prepared_audio":
         raise ControllerBlocked("ASR word timings must refer to the exact prepared narration timeline")
     if not isinstance(inputs.approved_audio_doc_text, str) or not inputs.approved_audio_doc_text.strip():

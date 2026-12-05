@@ -50,6 +50,44 @@ def _digest_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def validate_source_video_profile(video: Mapping[str, Any], *, slot_id: str) -> dict[str, Any]:
+    """Enforce a conservative mechanical decode envelope and normalize probe facts.
+
+    This is a resource/decoder safety envelope, not a claim that the source
+    matches an unavailable editorial registry profile.
+    """
+    if not isinstance(video, Mapping):
+        raise JobError(f"{slot_id} source video profile is malformed")
+    codec = video.get("codec_name")
+    width, height = video.get("width"), video.get("height")
+    if (not isinstance(codec, str) or not codec.strip() or len(codec) > 64
+            or type(width) is not int or type(height) is not int
+            or width < 16 or height < 16 or width > 7680 or height > 4320
+            or width * height > 33_177_600):
+        raise JobError(f"{slot_id} source dimensions or codec are outside the supported probe envelope")
+    fps: Fraction | None = None
+    for raw in (video.get("avg_frame_rate"), video.get("r_frame_rate")):
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        try:
+            candidate = Fraction(raw)
+        except (ValueError, ZeroDivisionError):
+            continue
+        if 1 <= float(candidate) <= 120:
+            fps = candidate
+            break
+    if fps is None:
+        raise JobError(f"{slot_id} source frame rate is missing or outside 1 to 120 fps")
+    return {
+        "codec_name": codec,
+        "width": width,
+        "height": height,
+        "pixel_format": video.get("pix_fmt"),
+        "frame_rate": f"{fps.numerator}/{fps.denominator}",
+        "frame_rate_fps": float(fps),
+    }
+
+
 def validate_final_output_probe(payload: Mapping[str, Any], manifest: Mapping[str, Any]) -> dict[str, Any]:
     """Require the final MP4 to match the declared codec, size, fps and duration."""
     if not isinstance(payload, Mapping) or not isinstance(manifest, Mapping):
@@ -145,7 +183,7 @@ def probe_source_media(path: str | Path, *, ffprobe_bin: str = "ffprobe",
         stream_duration = _stream_duration_seconds(stream)
         if stream_duration is not None:
             row["duration_seconds"] = stream_duration
-        for key in ("width", "height", "r_frame_rate", "avg_frame_rate", "sample_rate", "channels"):
+        for key in ("width", "height", "pix_fmt", "r_frame_rate", "avg_frame_rate", "sample_rate", "channels"):
             if key in stream:
                 row[key] = stream[key]
         for key in ("duration_ts", "time_base"):
@@ -279,7 +317,8 @@ class JobRunner:
 
     def __init__(self, state_path: str | Path, *, asset_root: str | Path,
                  output_root: str | Path, ffmpeg_bin: str = "ffmpeg",
-                 ffprobe_bin: str = "ffprobe", stage_timeout_seconds: int = 900) -> None:
+                 ffprobe_bin: str = "ffprobe", stage_timeout_seconds: int = 900,
+                 max_output_bytes: int = 536_870_912) -> None:
         if str(state_path) == ":memory:":
             raise ValueError("state_path must be a durable SQLite file")
         self.state_path = Path(state_path).expanduser().absolute()
@@ -297,9 +336,12 @@ class JobRunner:
             raise ValueError("ffprobe_bin must be a non-empty configured executable name")
         if type(stage_timeout_seconds) is not int or not 1 <= stage_timeout_seconds <= 3600:
             raise ValueError("stage_timeout_seconds must be an integer from 1 through 3600")
+        if type(max_output_bytes) is not int or not 1_048_576 <= max_output_bytes <= 8_589_934_592:
+            raise ValueError("max_output_bytes must be between 1 MiB and 8 GiB")
         self.ffmpeg_bin = ffmpeg_bin
         self.ffprobe_bin = ffprobe_bin
         self.stage_timeout_seconds = stage_timeout_seconds
+        self.max_output_bytes = max_output_bytes
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -382,7 +424,10 @@ class JobRunner:
             bound["source_probes"] = source_probes
             bound["shared_media"]["audio"]["duration_s"] = (
                 source_probes["audio"]["duration_seconds"])
-            plan = compile_ffmpeg_plan(bound)
+            plan = tuple(
+                (*command[:-1], "-fs", str(self.max_output_bytes), command[-1])
+                for command in compile_ffmpeg_plan(bound)
+            )
         except (ManifestError, OSError, JobError) as exc:
             with self._connect() as db:
                 existing = db.execute("SELECT input_sha256 FROM jobs WHERE job_id=?", (job_id,)).fetchone()
@@ -447,6 +492,7 @@ class JobRunner:
             video = videos[0]
             if "duration_seconds" not in video:
                 raise JobError(f"{slot['slot_id']} source video has no measurable stream duration")
+            profile = validate_source_video_profile(video, slot_id=slot["slot_id"])
             actual_duration = video["duration_seconds"]
             try:
                 declared_duration = float(clip["source_duration_s"])
@@ -459,10 +505,7 @@ class JobRunner:
             measured_clips.append({
                 "slot_id": slot["slot_id"],
                 "duration_seconds": actual_duration,
-                "codec_name": video["codec_name"],
-                "width": video.get("width"),
-                "height": video.get("height"),
-                "frame_rate": video.get("avg_frame_rate", video.get("r_frame_rate")),
+                **profile,
             })
 
         audio_ref = bound_manifest["shared_media"]["audio"]
@@ -592,6 +635,17 @@ class JobRunner:
             raise
         output_probe = None
         probe_error = None
+        if exit_code == 0:
+            try:
+                output_size = target.stat().st_size
+            except OSError:
+                output_size = 0
+            if output_size >= self.max_output_bytes:
+                self._mark_uncertain(
+                    job_id, stage_name,
+                    f"FFmpeg output reached the {self.max_output_bytes}-byte file cap; reconcile before retry",
+                )
+                raise StageBlocked("render output reached its configured size cap; reconcile before retry")
         if stage_name == "render_05" and exit_code == 0:
             try:
                 output_probe = self._probe_final_output(job_id, str(target))

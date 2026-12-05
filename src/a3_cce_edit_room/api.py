@@ -580,12 +580,14 @@ def _configured_runner() -> Any | None:
                          "EDIT_ROOM_OUTPUT_ROOT together")
     try:
         stage_timeout = int(os.environ.get("EDIT_ROOM_STAGE_TIMEOUT_SECONDS", "900"))
+        max_output_bytes = int(os.environ.get("EDIT_ROOM_MAX_OUTPUT_BYTES", "536870912"))
     except ValueError:
-        raise SystemExit("EDIT_ROOM_STAGE_TIMEOUT_SECONDS must be an integer") from None
+        raise SystemExit("render timeout and output-byte caps must be integers") from None
     from .jobs import JobRunner
     os.makedirs(os.path.dirname(os.path.abspath(state_path)), exist_ok=True)
     return JobRunner(state_path, asset_root=asset_root, output_root=output_root,
-                     stage_timeout_seconds=stage_timeout)
+                     stage_timeout_seconds=stage_timeout,
+                     max_output_bytes=max_output_bytes)
 
 
 def main() -> None:

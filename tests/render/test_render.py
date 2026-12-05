@@ -1,3 +1,4 @@
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -5,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from a3_cce_edit_room.render import (
-    ManifestError, bind_and_verify_assets, compile_ffmpeg_plan, validate_manifest,
+    ManifestError, bind_and_verify_assets, compile_ffmpeg_plan,
+    slot_selection_sha256, validate_manifest,
 )
 
 
@@ -27,8 +29,8 @@ def sample_manifest():
                     "trim_out_s": 2.0,
                 },
             })
-    return {
-        "schema_version": "a3-cce-edit-manifest/v1",
+    manifest = {
+        "schema_version": "a3-cce-edit-manifest/v2",
         "content_id": "FIXTURE_001",
         "offer_id": "OFFER_FIXTURE_001",
         "style_id": "STYLE_01",
@@ -47,6 +49,34 @@ def sample_manifest():
         "export": {"output_path": "/fixtures/out.mp4", "width": 1080,
                    "height": 1920, "fps": 30},
     }
+    refresh_approved_slot_map(manifest)
+    return manifest
+
+
+def refresh_approved_slot_map(manifest):
+    occupied = [slot["slot_id"] for slot in manifest["slots"] if slot["occupied"]]
+    approval_ref = f"fixture:{manifest['content_id']}:{manifest['style_id']}"
+    revision = "fixture-map-rev-1"
+    source_record_sha256 = hashlib.sha256(
+        f"{manifest['content_id']}:{manifest['offer_id']}:{manifest['style_id']}".encode()
+    ).hexdigest()
+    selection_sha256 = slot_selection_sha256(
+        content_id=manifest["content_id"],
+        offer_id=manifest["offer_id"],
+        style_id=manifest["style_id"],
+        revision=revision,
+        approval_ref=approval_ref,
+        source_record_sha256=source_record_sha256,
+        occupied_slots=occupied,
+    )
+    manifest["approved_slot_map"] = {
+        "approval_ref": approval_ref,
+        "revision": revision,
+        "source_record_sha256": source_record_sha256,
+        "occupied_slots": occupied,
+        "selection_sha256": selection_sha256,
+    }
+    return manifest
 
 
 class RenderManifestTests(unittest.TestCase):
@@ -69,6 +99,25 @@ class RenderManifestTests(unittest.TestCase):
         manifest = sample_manifest()
         manifest["slots"][0]["clip"]["path"] = ""
         with self.assertRaisesRegex(ManifestError, "clip path is required"):
+            validate_manifest(manifest)
+
+    def test_rejects_occupancy_that_differs_from_the_approved_content_style_map(self):
+        manifest = sample_manifest()
+        manifest["slots"][0] = {"slot_id": "S1_S1", "occupied": False}
+        manifest["slots"][1] = {
+            "slot_id": "S1_S2", "occupied": True,
+            "clip": {
+                "path": "/fixtures/S1_S2.mp4", "sha256": "e" * 64,
+                "source_duration_s": 2.0, "trim_in_s": 0.0, "trim_out_s": 2.0,
+            },
+        }
+        with self.assertRaisesRegex(ManifestError, "occupied slots differ from the content-specific approved slot map"):
+            validate_manifest(manifest)
+
+    def test_rejects_tampered_slot_map_selection_digest(self):
+        manifest = sample_manifest()
+        manifest["approved_slot_map"]["occupied_slots"][0] = "S1_S2"
+        with self.assertRaisesRegex(ManifestError, "occupied slots differ from the content-specific"):
             validate_manifest(manifest)
 
     def test_rejects_missing_physical_position(self):

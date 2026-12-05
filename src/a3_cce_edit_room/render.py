@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import hashlib
+import json
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -27,6 +28,25 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 class ManifestError(ValueError):
     """Raised when a render manifest cannot be safely compiled."""
+
+
+def slot_selection_sha256(*, content_id: str, offer_id: str, style_id: str,
+                          revision: str, approval_ref: str,
+                          source_record_sha256: str,
+                          occupied_slots: Sequence[str]) -> str:
+    """Digest the exact content/style slot-map approval claim."""
+    value = {
+        "approval_ref": approval_ref,
+        "content_id": content_id,
+        "offer_id": offer_id,
+        "occupied_slots": list(occupied_slots),
+        "revision": revision,
+        "source_record_sha256": source_record_sha256,
+        "style_id": style_id,
+    }
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def _need(condition: bool, message: str) -> None:
@@ -116,7 +136,7 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
     This prevents a missing URL from being mistaken for an intentional blank.
     """
     _need(isinstance(manifest, Mapping), "manifest must be an object")
-    _need(manifest.get("schema_version") == "a3-cce-edit-manifest/v1",
+    _need(manifest.get("schema_version") == "a3-cce-edit-manifest/v2",
           "unsupported manifest schema_version")
     content_id = manifest.get("content_id")
     offer_id = manifest.get("offer_id")
@@ -160,6 +180,42 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
                          "duration_s": trim_out - trim_in})
     _need(len(occupied) == OCCUPIED_COUNT and blanks == 2,
           "each style requires exactly six occupied slots and two explicit blanks")
+
+    approval = manifest.get("approved_slot_map")
+    _need(isinstance(approval, Mapping), "approved_slot_map evidence is required")
+    approval_ref = approval.get("approval_ref")
+    revision = approval.get("revision")
+    source_record_digest = approval.get("source_record_sha256")
+    selected_slots = approval.get("occupied_slots")
+    _need(isinstance(approval_ref, str) and 1 <= len(approval_ref.strip()) <= 200,
+          "approved_slot_map.approval_ref must be a non-empty provider reference")
+    _need(isinstance(revision, str) and 1 <= len(revision.strip()) <= 100,
+          "approved_slot_map.revision is required")
+    _need(isinstance(source_record_digest, str) and SHA256_RE.fullmatch(source_record_digest),
+          "approved_slot_map requires a source-record SHA-256")
+    _need(isinstance(selected_slots, Sequence) and not isinstance(selected_slots, (str, bytes)),
+          "approved_slot_map.occupied_slots must be an ordered list")
+    selected_slots = tuple(selected_slots)
+    actual_occupied_slots = tuple(item["slot_id"] for item in occupied)
+    _need(len(selected_slots) == OCCUPIED_COUNT
+          and all(isinstance(item, str) for item in selected_slots)
+          and len(set(selected_slots)) == OCCUPIED_COUNT,
+          "approved_slot_map must select six distinct physical slots")
+    _need(selected_slots == actual_occupied_slots,
+          "occupied slots differ from the content-specific approved slot map")
+    selection_digest = approval.get("selection_sha256")
+    expected_selection_digest = slot_selection_sha256(
+        content_id=content_id,
+        offer_id=offer_id,
+        style_id=style_id,
+        revision=revision,
+        approval_ref=approval_ref,
+        source_record_sha256=source_record_digest,
+        occupied_slots=selected_slots,
+    )
+    _need(isinstance(selection_digest, str)
+          and hmac_safe_digest(selection_digest, expected_selection_digest),
+          "approved_slot_map selection digest does not match its identity and occupied slots")
 
     junctions = manifest.get("junctions")
     _need(isinstance(junctions, Sequence) and not isinstance(junctions, (str, bytes))
@@ -222,6 +278,13 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
         "content_id": content_id,
         "offer_id": offer_id,
         "style_id": style_id,
+        "approved_slot_map": {
+            "approval_ref": approval_ref,
+            "revision": revision,
+            "source_record_sha256": source_record_digest,
+            "occupied_slots": list(selected_slots),
+            "selection_sha256": selection_digest,
+        },
         "clips": occupied,
         "junctions": normalized_junctions,
         "audio_path": audio_path,

@@ -1,10 +1,11 @@
-"""Conservative, auditable FFmpeg-only audio preparation.
+"""Conservative, auditable speech-aware audio preparation.
 
 The processor never modifies its input. It trims only intervals classified by
 FFmpeg's ``silencedetect`` filter, leaves edge padding around those intervals,
 and peak-normalizes decoded audio with a bounded deterministic volume filter.
-It does not perform speech recognition, semantic speech-loss detection, or
-Tamil/Tanglish alignment; those remain separate required acceptance checks.
+Silero VAD protects probable speech spans from silence cuts. It does not perform
+speech recognition, semantic speech-loss detection, or Tamil/Tanglish alignment;
+those remain separate required acceptance checks.
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from .vad import (MODEL_REVISION, MODEL_SHA256, SpeechInterval,
+                  VADProcessingError, detect_speech)
 
 
 class AudioPreparationError(RuntimeError):
@@ -63,6 +67,10 @@ class AudioPreparationReport:
     normalization_gain_db: float
     silence_threshold_dbfs: float
     detected_silence: tuple[SilenceInterval, ...]
+    speech_intervals: tuple[SpeechInterval, ...]
+    speech_detector: str
+    vad_model_revision: str
+    vad_model_sha256: str
     removed_silence: tuple[SilenceInterval, ...]
     retained_segments: tuple[RetainedSegment, ...]
     source_unchanged: bool
@@ -97,6 +105,18 @@ class AudioPreparationReport:
             "normalization_gain_db": self.normalization_gain_db,
             "silence_threshold_dbfs": self.silence_threshold_dbfs,
             "detected_silence": [silence(item) for item in self.detected_silence],
+            "speech_intervals": [
+                {
+                    "start_seconds": item.start_seconds,
+                    "end_seconds": item.end_seconds,
+                    "duration_seconds": item.duration_seconds,
+                    "peak_probability": item.peak_probability,
+                }
+                for item in self.speech_intervals
+            ],
+            "speech_detector": self.speech_detector,
+            "vad_model_revision": self.vad_model_revision,
+            "vad_model_sha256": self.vad_model_sha256,
             "removed_silence": [silence(item) for item in self.removed_silence],
             "retained_segments": [
                 {
@@ -333,6 +353,29 @@ def _choose_removed_silence(
     return tuple(_merge_intervals(cuts, duration))
 
 
+def _exclude_speech_from_silence(
+    silences: tuple[SilenceInterval, ...],
+    speech: tuple[SpeechInterval, ...],
+) -> tuple[SilenceInterval, ...]:
+    """Return low-volume gaps after subtracting padded probable-speech spans."""
+    result: list[SilenceInterval] = []
+    for silence in silences:
+        cursor = silence.start_seconds
+        for interval in speech:
+            if interval.end_seconds <= cursor:
+                continue
+            if interval.start_seconds >= silence.end_seconds:
+                break
+            if interval.start_seconds > cursor:
+                result.append(SilenceInterval(cursor, min(interval.start_seconds, silence.end_seconds)))
+            cursor = max(cursor, interval.end_seconds)
+            if cursor >= silence.end_seconds:
+                break
+        if cursor < silence.end_seconds:
+            result.append(SilenceInterval(cursor, silence.end_seconds))
+    return tuple(item for item in result if item.end_seconds > item.start_seconds)
+
+
 def _complement(duration: float, removed: tuple[SilenceInterval, ...]) -> tuple[tuple[float, float], ...]:
     kept: list[tuple[float, float]] = []
     cursor = 0.0
@@ -425,8 +468,18 @@ def prepare_audio(
         source_duration=source_duration,
         timeout=timeout_seconds,
     )
+    try:
+        speech = detect_speech(
+            source,
+            ffmpeg_bin=ffmpeg,
+            duration_seconds=source_duration,
+            timeout_seconds=timeout_seconds,
+        )
+    except VADProcessingError as exc:
+        raise AudioPreparationError(f"speech-aware detection failed: {exc}") from exc
+    silence_without_speech = _exclude_speech_from_silence(silences, speech)
     removed = _choose_removed_silence(
-        silences,
+        silence_without_speech,
         duration=source_duration,
         minimum_silence=minimum_silence_seconds,
         edge_padding=edge_padding_seconds,
@@ -520,11 +573,15 @@ def prepare_audio(
             normalization_gain_db=gain_db,
             silence_threshold_dbfs=silence_threshold_dbfs,
             detected_silence=silences,
+            speech_intervals=speech,
+            speech_detector="Silero VAD ONNX CPU / 16 kHz / threshold 0.5 / 0.2 s pad",
+            vad_model_revision=MODEL_REVISION,
+            vad_model_sha256=MODEL_SHA256,
             removed_silence=removed,
             retained_segments=tuple(retained),
             source_unchanged=True,
             mechanical_non_silent_content_preserved=True,
-            speech_completeness="NOT_ASSESSED_FFMPEG_ONLY",
+            speech_completeness="VAD_SPEECH_SPANS_PROTECTED_ASR_NOT_ASSESSED",
             caption_alignment="NOT_ASSESSED",
             clipping_check="PASS_PEAK_BELOW_-0.1_DBFS",
         )
