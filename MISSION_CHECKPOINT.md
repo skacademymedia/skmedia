@@ -1,4 +1,22 @@
-# Mission Checkpoint — A3-CCE-ER-V1.3
+# Mission Checkpoint — A3-CCE-ER-V1.4
+
+Checkpoint date: 2026-12-06 Asia/Kolkata. Status: **INCOMPLETE — NOT ACCEPTED**.
+
+## Current V1.4 verified state
+
+- Repository `/workspace/skmedia`, branch `work`; authorized source changes are being committed and pushed to `origin/main`. The clean starting `HEAD` and pre-change `origin/main` were both `ac9e247f5567744a0c6f77117f1e2074023cd467`. Final implementation and evidence commit IDs are in the final user handoff.
+- Added authenticated read-only dashboard `/` and `/dashboard` plus `/v1/dashboard-summary`. Dashboard Basic credentials are separate from worker Bearer auth; missing or matching credentials fail closed. Unknown raw states are reduced to `OTHER`; readiness, scheduling, audio/caption, delivery, and registry integration remain honestly unverified/disabled.
+- Local image `a3-cce-edit-room:local-qualification-v1.4`, ID `sha256:cbf25f06bc7dca1587409bc02b29951012c30b6456484adc87f5858364bf0516`, size 852,369,481 bytes, runtime UID/GID `10001:10001`. This is a local image ID, not a published immutable OCI digest.
+- Latest hardened local Docker suite: **123/123 passed in 24.473 seconds** using no network, read-only root, non-root UID 10001, dropped capabilities, no-new-privileges, 4 GiB / 2 CPU caps and temporary test input. Fixtures are synthetic. Compose parse, Python compileall and `git diff --check` passed.
+- Isolated startup smoke passed: health 200; worker status anonymous 401/authenticated 200; dashboard anonymous 401/Bearer-only 401/Basic 200; dashboard page and summary Basic 200. Readiness was `unverified`; the no-network container was removed and no worker remains running.
+- Cloud onboarding draft revision 9 is saved but unpublished and has no worker-token secret binding. Active `source_config_version_id` is opaque and matches draft `base_version_id`; active policy remains restricted, with no custom hosts, runtime variables, secrets, or outbound identities.
+- V1.4 source and authority inventory is in `evidence/source_manifest.md`; three-level current blockers are in `evidence/blockers.md`; actual worker assignments are in `evidence/worker_ledger.md`; the independent dashboard/API review is in `evidence/independent_review_v1.4.md`; final disposition and next steps are in `A3_CCE_EDIT_ROOM_VPS_DEPLOYMENT_AND_DEPENDENCY_RESOLUTION_REPORT_V1.4.md`.
+
+## Resume point and unresolved gates
+
+The local implementation and evidence are ready for review. End-to-end VPS deployment and production acceptance remain blocked by the absent authorized current VPS identity/access path and host preflight, unknown authoritative DNS/proxy/TLS state, unpublished Cloud draft and missing token binding, absent approved Google identity/current registry and lock/consumer contracts, missing approved research audit and qualified Tamil ASR/forced aligner, unavailable hosted recurring scheduler, missing approved real-media package, and unmeasured quota/workload limits. No VPS command, DNS edit, Google request, upload, registry write, `REEL`, schedule activation, or social publication occurred. Continue only after the exact prerequisites in the V1.4 report and blocker log are available; do not copy the historical Windows SSH key or use the unidentified ambient credential file.
+
+# Historical Mission Checkpoint — A3-CCE-ER-V1.3
 
 Checkpoint date: 2026-12-05 UTC. Status: **INCOMPLETE — NOT ACCEPTED**.
 

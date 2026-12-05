@@ -26,7 +26,7 @@ The CCE Master Context Handoff is explicitly excluded from the V1.4 prerequisite
 
 - Checkout: `/workspace/skmedia`; origin is `https://github.com/skacademymedia/skmedia.git`.
 - Verified starting implementation: local `HEAD` `ac9e247f5567744a0c6f77117f1e2074023cd467`; `git ls-remote origin refs/heads/main` returned the same SHA before V1.4 edits. The local checkout branch is `work`; the remote `main` readback is the authority for the supplied persistence claim.
-- The initial repository state was clean before V1.4 work. V1.4 dashboard, deployment-template and evidence changes are currently uncommitted pending verification. Final branch and remote readback will be recorded in the V1.4 report after the authorized commit/push.
+- Implementation/deployment-preparation commit `aa05ec516467bc9a4deb693e65833bb42bb71d4a` was pushed normally from `work` to `origin/main`; immediate `git ls-remote` returned that exact SHA. The report/checkpoint/independent-review evidence commit is being prepared separately. The final branch/readback will be confirmed after that push.
 - The V1.3 baseline records 119/119 passing tests in the hardened local Docker image. These are historical synthetic tests, not live services or target-VPS evidence.
 
 ## VPS access and host verification
