@@ -64,4 +64,4 @@ Three-level validation is recorded in [`evidence/blockers.md`](evidence/blockers
 
 ## Repository persistence
 
-The implementation/deployment-preparation commit `aa05ec516467bc9a4deb693e65833bb42bb71d4a` was pushed normally from branch `work` to `origin/main`; the immediate remote readback matched. The report/checkpoint/independent-review evidence commit is being prepared separately. Its final readback is recorded in the user handoff. A commit does not change the incomplete operational verdict above.
+The implementation/deployment-preparation commit `aa05ec516467bc9a4deb693e65833bb42bb71d4a` was pushed normally from branch `work` to `origin/main`; the immediate remote readback matched. Report/checkpoint/independent-review evidence commit `cd80a89fbc3e65bd616a808104f60e5051c8f327` was then pushed normally and also matched the immediate remote readback. The follow-on source-manifest/checkpoint synchronization and final remote readback are recorded in the user handoff. A commit does not change the incomplete operational verdict above.
