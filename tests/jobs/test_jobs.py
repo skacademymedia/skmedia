@@ -1,0 +1,322 @@
+import hashlib
+import json
+import os
+import sys
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+
+from a3_cce_edit_room.jobs import (IdentityConflict, JobError, JobRunner, StageBlocked,
+                                   _bounded_probe_call, probe_source_media,
+                                   validate_final_output_probe)
+
+
+def write_asset(root: Path, relative: str, content: bytes) -> str:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return hashlib.sha256(content).hexdigest()
+
+
+def fixture_manifest(asset_root: Path, output_name: str = "batch/style_01.mp4"):
+    slots = []
+    for index, name in enumerate(("S1_S1", "S1_S2", "S2_S1", "S2_S2",
+                                  "S3_S1", "S3_S2", "S4_S1", "S4_S2")):
+        if index in (1, 6):
+            slots.append({"slot_id": name, "occupied": False})
+            continue
+        relative = f"clips/{name}.mp4"
+        digest = write_asset(asset_root, relative, f"synthetic clip {name}".encode())
+        slots.append({"slot_id": name, "occupied": True, "clip": {
+            "path": relative, "sha256": digest, "source_duration_s": 2.0,
+            "trim_in_s": 0.0, "trim_out_s": 2.0,
+        }})
+    audio_digest = write_asset(asset_root, "audio/shared.wav", b"synthetic audio")
+    subtitle_digest = write_asset(asset_root, "captions/shared.ass", b"synthetic subtitle")
+    output_relative = Path(output_name)
+    (asset_root.parent / "out" / output_relative.parent).mkdir(parents=True, exist_ok=True)
+    return {
+        "schema_version": "a3-cce-edit-manifest/v1",
+        "content_id": "FIXTURE_001", "offer_id": "OFFER_FIXTURE_001",
+        "style_id": "STYLE_01", "slots": slots,
+        "junctions": [{"type": "cut"}, {"type": "xfade", "duration_s": 0.3},
+                      {"type": "cut"}, {"type": "xfade", "duration_s": 0.3},
+                      {"type": "cut"}],
+        "shared_media": {
+            "audio": {"path": "audio/shared.wav", "sha256": audio_digest,
+                      "duration_s": 11.4},
+            "subtitle": {"path": "captions/shared.ass", "sha256": subtitle_digest},
+        },
+        "duration_tolerance_s": 0.05,
+        "export": {"output_path": output_name, "width": 1080, "height": 1920, "fps": 30},
+    }
+
+
+class FakeProcess:
+    def __init__(self, argv, return_code=0, *, create_output=True, wait_interrupt=False):
+        self.argv = argv
+        self.return_code = return_code
+        self.pid = os.getpid()
+        self.create_output = create_output
+        self.wait_interrupt = wait_interrupt
+        self.wait_timeout = False
+        self.signals = []
+        self.wait_calls = 0
+        if create_output:
+            Path(argv[-1]).write_bytes(b"synthetic rendered stage")
+
+    def wait(self, timeout=None):
+        self.wait_calls += 1
+        if self.wait_timeout and self.wait_calls == 1:
+            raise subprocess.TimeoutExpired(["ffmpeg"], timeout)
+        if self.wait_interrupt and self.wait_calls == 1:
+            raise KeyboardInterrupt()
+        return self.return_code
+
+    def send_signal(self, sig):
+        self.signals.append(sig)
+
+    def kill(self):
+        self.signals.append("KILL")
+
+    def terminate(self):
+        self.signals.append("TERM")
+
+
+class JobRunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.assets = self.root / "assets"
+        self.outputs = self.root / "out"
+        self.assets.mkdir()
+        self.outputs.mkdir()
+        self.state = self.root / "state" / "jobs.sqlite3"
+        self.state.parent.mkdir()
+        self.runner = JobRunner(self.state, asset_root=self.assets, output_root=self.outputs)
+        self.manifest = fixture_manifest(self.assets)
+        self.source_probe_patch = patch.object(
+            self.runner, "_measure_source_assets", side_effect=self.synthetic_source_probes)
+        self.source_probe_patch.start()
+        self.addCleanup(self.source_probe_patch.stop)
+
+    @staticmethod
+    def synthetic_source_probes(manifest):
+        return {
+            "clips": [{"slot_id": slot["slot_id"],
+                       "duration_seconds": slot["clip"]["source_duration_s"],
+                       "codec_name": "h264", "width": 1080, "height": 1920,
+                       "frame_rate": "30/1"}
+                      for slot in manifest["slots"] if slot["occupied"]],
+            "audio": {"duration_seconds": manifest["shared_media"]["audio"]["duration_s"],
+                      "codec_name": "pcm_s16le", "sample_rate": "48000", "channels": 1},
+        }
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_create_is_idempotent_for_same_identity_and_inputs(self):
+        first = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        second = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        self.assertEqual(first["job_id"], second["job_id"])
+        self.assertEqual(first["state"], "PENDING")
+        self.assertEqual([s["stage_name"] for s in first["stages"]],
+                         ["preflight", "render_01", "render_02", "render_03",
+                          "render_04", "render_05"])
+
+    def test_identity_replay_with_changed_manifest_is_rejected(self):
+        self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        changed = dict(self.manifest, harmless_metadata="different bytes")
+        with self.assertRaises(IdentityConflict):
+            self.runner.create_or_get(changed, edit_revision="edit-r7")
+
+    def test_executes_serial_plan_and_records_each_output_digest(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        launches = []
+
+        def fake_popen(argv, **kwargs):
+            launches.append((tuple(argv), kwargs))
+            return FakeProcess(argv)
+
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen), \
+                patch.object(self.runner, "_probe_final_output", return_value={"video_codec": "h264"}):
+            completed = self.runner.run(receipt["job_id"])
+        self.assertEqual(completed["state"], "SUCCEEDED")
+        self.assertEqual(len(launches), 5)
+        self.assertTrue(all(kwargs.get("shell") is False for _, kwargs in launches))
+        self.assertTrue(all(";" not in " ".join(argv) or "-filter_complex" in argv
+                            for argv, _ in launches))
+        for stage in completed["stages"][1:]:
+            self.assertEqual(stage["status"], "SUCCEEDED")
+            self.assertTrue(stage["output_sha256"])
+
+    def test_nonzero_exit_is_failed_and_requires_explicit_safe_retry(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        calls = 0
+
+        def fake_popen(argv, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return FakeProcess(argv, return_code=41, create_output=False)
+            return FakeProcess(argv)
+
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen), \
+                patch.object(self.runner, "_probe_final_output", return_value={"video_codec": "h264"}):
+            with self.assertRaises(StageBlocked):
+                self.runner.run(receipt["job_id"])
+            failed = self.runner.status(receipt["job_id"])
+            self.assertEqual(failed["stages"][1]["status"], "FAILED")
+            with self.assertRaises(StageBlocked):
+                self.runner.run(receipt["job_id"])
+            self.runner.retry_failed_stage(receipt["job_id"], "render_01")
+            complete = self.runner.run(receipt["job_id"])
+        self.assertEqual(complete["state"], "SUCCEEDED")
+        self.assertEqual(calls, 6)  # one failed launch and five successful stages
+        self.assertEqual(complete["stages"][1]["attempt_count"], 2)
+
+    def test_final_output_probe_requires_approved_mp4_profile_and_narration_duration(self):
+        compatible = {
+            "streams": [
+                {"codec_type": "video", "codec_name": "h264", "width": 1080,
+                 "height": 1920, "r_frame_rate": "30/1"},
+                {"codec_type": "audio", "codec_name": "aac", "duration": "11.4"},
+            ],
+            "format": {"format_name": "mov,mp4,m4a,3gp,3g2,mj2", "duration": "11.4"},
+        }
+        accepted = validate_final_output_probe(compatible, self.manifest)
+        self.assertEqual(accepted["video_codec"], "h264")
+        self.assertEqual(accepted["audio_codec"], "aac")
+        self.assertEqual(accepted["video_frame_rate"], "30/1")
+        self.assertEqual(accepted["audio_stream_duration_seconds"], 11.4)
+
+        wrong_fps = json.loads(json.dumps(compatible))
+        wrong_fps["streams"][0]["r_frame_rate"] = "25/1"
+        with self.assertRaisesRegex(JobError, "frame rate"):
+            validate_final_output_probe(wrong_fps, self.manifest)
+
+        wrong_duration = json.loads(json.dumps(compatible))
+        wrong_duration["format"]["duration"] = "10.0"
+        with self.assertRaisesRegex(JobError, "duration"):
+            validate_final_output_probe(wrong_duration, self.manifest)
+
+        short_audio = json.loads(json.dumps(compatible))
+        short_audio["streams"][1]["duration"] = "9.0"
+        with self.assertRaisesRegex(JobError, "audio stream duration"):
+            validate_final_output_probe(short_audio, self.manifest)
+
+    def test_source_probe_uses_fixed_bounded_ffprobe_invocation(self):
+        payload = {
+            "streams": [{"codec_type": "video", "codec_name": "h264", "width": 1080,
+                         "height": 1920, "avg_frame_rate": "30/1", "duration": "2.0"}],
+            "format": {"format_name": "mov,mp4", "duration": "2.0"},
+        }
+        with patch("a3_cce_edit_room.jobs._bounded_probe_call") as run:
+            run.return_value = (0, json.dumps(payload).encode(), b"")
+            source = self.assets / "clips" / "S1_S1.mp4"
+            source.write_bytes(b"probe fixture")
+            measured = probe_source_media(source)
+        args, kwargs = run.call_args
+        self.assertEqual(args[0][:3], ["ffprobe", "-v", "error"])
+        self.assertEqual(kwargs["timeout_seconds"], 20.0)
+        self.assertEqual(kwargs["stdout_limit"], 65_536)
+        self.assertEqual(kwargs["stderr_limit"], 4_096)
+        self.assertEqual(measured["duration_seconds"], 2.0)
+        self.assertEqual(measured["streams"][0]["codec_name"], "h264")
+
+    def test_ffprobe_pipe_reader_enforces_streaming_output_bound(self):
+        command = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x' * 200000)"]
+        with self.assertRaisesRegex(JobError, "stdout exceeded"):
+            _bounded_probe_call(command, timeout_seconds=2, stdout_limit=100,
+                                stderr_limit=100)
+
+    def test_source_probe_uses_measured_stream_duration_without_container_fallback(self):
+        payload = {
+            "streams": [{"codec_type": "video", "codec_name": "h264", "width": 1080,
+                         "height": 1920, "duration": "N/A", "duration_ts": "2000",
+                         "time_base": "1/1000"}],
+            "format": {"format_name": "mov,mp4", "duration": "2.0"},
+        }
+        source = self.assets / "clips" / "S1_S1.mp4"
+        source.write_bytes(b"probe fixture")
+        with patch("a3_cce_edit_room.jobs._bounded_probe_call",
+                   return_value=(0, json.dumps(payload).encode(), b"")):
+            measured = probe_source_media(source)
+        self.assertEqual(measured["streams"][0]["duration_seconds"], 2.0)
+
+        payload["streams"][0].pop("duration_ts")
+        payload["streams"][0].pop("time_base")
+        with patch("a3_cce_edit_room.jobs._bounded_probe_call",
+                   return_value=(0, json.dumps(payload).encode(), b"")):
+            no_stream_duration = probe_source_media(source)
+        self.assertNotIn("duration_seconds", no_stream_duration["streams"][0])
+
+    def test_manifest_preflight_binds_audio_duration_to_probe_receipt(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-probe")
+        self.assertEqual(receipt["state"], "PENDING")
+        preflight = next(stage for stage in receipt["stages"]
+                         if stage["stage_name"] == "preflight")
+        self.assertEqual(len(preflight["observation"]["source_probes"]["clips"]), 6)
+        self.assertEqual(preflight["observation"]["source_probes"]["audio"]["duration_seconds"],
+                         self.manifest["shared_media"]["audio"]["duration_s"])
+
+    def test_interrupt_leaves_uncertain_receipt_and_never_relaunches(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        launches = []
+
+        def fake_popen(argv, **kwargs):
+            launches.append(argv)
+            return FakeProcess(argv, create_output=False, wait_interrupt=True)
+
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen):
+            with self.assertRaises(KeyboardInterrupt):
+                self.runner.run(receipt["job_id"])
+            uncertain = self.runner.status(receipt["job_id"])
+            self.assertEqual(uncertain["state"], "UNCERTAIN")
+            with self.assertRaises(StageBlocked):
+                self.runner.run(receipt["job_id"])
+        self.assertEqual(len(launches), 1)
+
+    def test_ffmpeg_timeout_is_terminated_and_left_uncertain(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-timeout")
+        output_path = receipt["stages"][1]["output_path"]
+        process = FakeProcess([output_path], create_output=False)
+        process.wait_timeout = True
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", return_value=process):
+            with self.assertRaisesRegex(StageBlocked, "timed out"):
+                self.runner.run(receipt["job_id"])
+        self.assertIn("TERM", process.signals)
+        status = self.runner.status(receipt["job_id"])
+        self.assertEqual(status["state"], "UNCERTAIN")
+        self.assertEqual(status["stages"][1]["status"], "UNCERTAIN")
+        with self.assertRaises(StageBlocked):
+            self.runner.run(receipt["job_id"])
+
+    def test_existing_output_is_reconciled_and_not_overwritten(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        # The public receipt intentionally omits stored argv; derive the path from output metadata.
+        output = Path(receipt["stages"][1]["output_path"])
+        output.write_bytes(b"unclaimed artifact")
+        observed = self.runner.status(receipt["job_id"])
+        self.assertEqual(observed["stages"][1]["status"], "UNCERTAIN")
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen") as launch:
+            with self.assertRaises(StageBlocked):
+                self.runner.run(receipt["job_id"])
+            launch.assert_not_called()
+
+    def test_changed_source_digest_blocks_next_stage(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-r7")
+        first_asset = self.assets / "clips/S1_S1.mp4"
+        first_asset.write_bytes(b"changed after admission")
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen") as launch:
+            with self.assertRaises(StageBlocked):
+                self.runner.run(receipt["job_id"])
+            launch.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

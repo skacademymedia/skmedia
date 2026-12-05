@@ -1,0 +1,1 @@
+"""Subtitle alignment tests."""

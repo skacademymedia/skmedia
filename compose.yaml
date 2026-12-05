@@ -16,13 +16,32 @@ services:
     tmpfs:
       - /tmp:size=64m,mode=1777
     volumes:
-      - edit_room_state:/var/lib/edit-room
-      - edit_room_scratch:/scratch
+      - type: bind
+        source: ${EDIT_ROOM_STATE_HOST_PATH:?Set precreated state path on an approved quota-controlled filesystem}
+        target: /var/lib/edit-room
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${EDIT_ROOM_ASSET_HOST_PATH:?Set precreated asset path on an approved quota-controlled filesystem}
+        target: /assets
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${EDIT_ROOM_OUTPUT_HOST_PATH:?Set precreated output path on an approved quota-controlled filesystem}
+        target: /outputs
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:8780:8780"
     environment:
       EDIT_ROOM_BIND: 0.0.0.0
       EDIT_ROOM_PORT: "8780"
+      EDIT_ROOM_STATE_PATH: /var/lib/edit-room/jobs.sqlite3
+      EDIT_ROOM_ASSET_ROOT: /assets
+      EDIT_ROOM_OUTPUT_ROOT: /outputs
+      EDIT_ROOM_MAX_UPLOAD_BYTES: ${EDIT_ROOM_MAX_UPLOAD_BYTES:?Set per-file asset upload cap after VPS capacity review}
+      EDIT_ROOM_MAX_ASSET_STORE_BYTES: ${EDIT_ROOM_MAX_ASSET_STORE_BYTES:?Set total asset-store cap after VPS capacity review}
+      EDIT_ROOM_STAGE_TIMEOUT_SECONDS: ${EDIT_ROOM_STAGE_TIMEOUT_SECONDS:?Set FFmpeg timeout after representative workload benchmark}
       EDIT_ROOM_API_TOKEN: ${EDIT_ROOM_API_TOKEN:?Set EDIT_ROOM_API_TOKEN outside the repository}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/health',timeout=2)"]
@@ -31,10 +50,6 @@ services:
       retries: 3
       start_period: 10s
     networks: [edit_room]
-
-volumes:
-  edit_room_state:
-  edit_room_scratch:
 
 networks:
   edit_room:

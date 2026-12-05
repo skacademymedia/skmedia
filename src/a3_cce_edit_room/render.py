@@ -119,8 +119,10 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
     _need(manifest.get("schema_version") == "a3-cce-edit-manifest/v1",
           "unsupported manifest schema_version")
     content_id = manifest.get("content_id")
+    offer_id = manifest.get("offer_id")
     style_id = manifest.get("style_id")
     _need(isinstance(content_id, str) and content_id.strip(), "content_id is required")
+    _need(isinstance(offer_id, str) and offer_id.strip(), "offer_id is required")
     _need(style_id in {"STYLE_01", "STYLE_02", "STYLE_03", "STYLE_04"},
           "style_id must be STYLE_01 through STYLE_04")
 
@@ -218,6 +220,7 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
 
     return {
         "content_id": content_id,
+        "offer_id": offer_id,
         "style_id": style_id,
         "clips": occupied,
         "junctions": normalized_junctions,

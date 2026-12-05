@@ -6,9 +6,10 @@ description: Safely prepare and render approved CCE short-form videos through th
 # A3 CCE Edit Room
 
 Use this skill only with the approved source registries, a qualified hosted
-controller identity, and the dedicated Edit Room worker. The current checkout
-contains no registry bindings or credentials; refuse live production work until
-those are supplied and verified.
+controller identity, and the dedicated Edit Room worker. The checkout contains
+local adapters but no qualified live registry schema, Drive identity, worker
+endpoint, or production release binding. Stop before live external effects until
+those current contracts and access paths are verified.
 
 ## Contract
 
@@ -34,12 +35,23 @@ those are supplied and verified.
 3. Verify the exact source registry headers, content/style identities, all 24
    approved clips, six occupied positions per style, narration, Script, Audio
    Doc, SEO and approved caption. Hold if a mapping or field is missing.
-4. Prepare one shared narration/caption timeline. Preserve exact approved words;
-   do not invent captions, claims, timestamps or music policy.
-5. Inspect authorized visual evidence, build four digest-bound manifests, and
-   submit them only through the authenticated, allowlisted worker API. Never
-   use shell, arbitrary URLs, local paths or Docker access from the controller.
-6. Render serially; verify all outputs and independently review all four styles.
+4. Prepare one shared narration, then align recognized word times against the
+   exact approved Audio Doc. Preserve its spelling and punctuation; fail closed
+   on transcription mismatch, timing overlap, missing words or unclear speech.
+   The local aligner consumes word timestamps from a separately qualified ASR
+   model; it does not generate recognition itself.
+5. Prepare the shared audio without changing the source, and build four
+   digest-bound manifests. Worker admission probes each source video and the
+   shared narration with bounded `ffprobe`, checks declared trim/duration values
+   against measured streams, and records those measurements in the durable
+   preflight receipt. Confirm exact STYLE_01 through STYLE_04 identity, unique
+   output names, 24 distinct source paths/digests, and common narration and
+   subtitle bytes. Submit batch/job requests only through the authenticated
+   worker API. Transfer approved assets only to the fixed content folder with
+   their SHA-256 header. Never use shell, arbitrary URLs, local paths or Docker
+   access from the controller.
+6. Render the four jobs serially; verify output digests, duration, dimensions,
+   encoding, captions, visual continuity and all four styles independently.
 7. Delivery and registry append/release are separately gated effects. Upload
    each accepted MP4 once, verify downstream download, then prepare exactly 16
    rows. Do not write `REEL` absent recorded release authority and proven safe
@@ -49,11 +61,29 @@ those are supplied and verified.
 
 ## Worker API
 
-The current local implementation is a qualification scaffold. The VPS URL,
-TLS identity, authentication binding and hosted controller are not yet
-qualified. Do not treat a local endpoint as the VPS. After qualification, use
-only documented health, job status, manifest validation and render operations;
-the service must not expose arbitrary command execution or open URL fetching.
+The current local implementation is not a qualified VPS. The VPS URL, TLS
+identity, authentication binding and hosted controller are not qualified. Do
+not treat a local endpoint as the VPS. After qualification, use only
+`POST /v1/assets/{CONTENT_ID}/{filename}` with an approved file and matching
+SHA-256, `POST /v1/batches`, `GET /v1/batches/{batch_id}`, `POST
+/v1/batches/{batch_id}/resume`, authenticated child job status/run and safe
+retry, and manifest validation. Child jobs can run only after their parent
+batch is fully admitted. The batch endpoint derives
+its admission time from the worker's clock; call it from the qualified daily
+10:00 IST controller invocation. Its admission check accepts timestamps during
+the 10:00 minute and rejects other minutes. The service must not expose
+arbitrary command execution or open URL fetching. Before VPS use, point Compose
+at pre-created, quota-controlled state, asset and output host paths; Compose
+mounts alone do not enforce disk quotas.
+
+Batch admission freezes the worker-observed Asia/Kolkata date and D+10 target.
+A skipped Sunday target creates no jobs. Persist the returned batch ID. Use
+the batch status and resume routes after interruption; they retain the original
+date and do not shift the target. Run four style jobs one at a time and preserve
+their receipts through interruptions.
+Google API adapters require current OAuth and schema configuration; source
+registry writes are prohibited, and Posting Engine write/activation is never
+implicit.
 
 ## Reproducibility
 

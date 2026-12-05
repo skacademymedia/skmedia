@@ -50,6 +50,7 @@ class PostingAssignment:
     """Internal intended assignment; it is not a registry row schema."""
 
     content_id: str
+    offer_id: str
     target_date: date
     account_id: str
     posting_time: time
@@ -68,7 +69,7 @@ class PostingAssignment:
         return self.posting_datetime_ist.astimezone(UTC)
 
     @property
-    def identity(self) -> tuple[date, time, str, str, str]:
+    def identity(self) -> tuple[date, time, str, str, str, str]:
         """Stable logical identity; no consumer-specific ID is invented."""
 
         return (
@@ -76,6 +77,7 @@ class PostingAssignment:
             self.posting_time,
             self.account_id,
             self.content_id,
+            self.offer_id,
             self.style_id,
         )
 
@@ -96,7 +98,7 @@ def decide_target(run_at: datetime, *, lead_days: int = LEAD_DAYS) -> TargetDeci
     if lead_days != LEAD_DAYS:
         raise CalendarContractError(f"lead_days is fixed at {LEAD_DAYS}")
     local_run = run_at.astimezone(IST)
-    if local_run.time().replace(tzinfo=None) != time(10, 0):
+    if (local_run.hour, local_run.minute) != (10, 0):
         raise CalendarContractError("the admitted daily trigger must be 10:00 Asia/Kolkata")
     local_date = local_run.date()
     target = local_date + timedelta(days=LEAD_DAYS)
@@ -121,6 +123,7 @@ def calendar_for(start: date, end_inclusive: date) -> tuple[date, ...]:
 def build_assignments(
     *,
     content_id: str,
+    offer_id: str,
     target_date: date,
     style_time_map: Mapping[str, time],
     media_links: Mapping[str, str],
@@ -134,8 +137,10 @@ def build_assignments(
     therefore frozen here. A caller cannot substitute a different permutation.
     """
 
-    if not content_id or not content_id.strip():
+    if not isinstance(content_id, str) or not content_id.strip():
         raise CalendarContractError("content_id is required")
+    if not isinstance(offer_id, str) or not offer_id.strip():
+        raise CalendarContractError("offer_id is required")
     if target_date.weekday() == 6:
         raise CalendarContractError("Sunday target dates produce no new assignments")
     if dict(style_time_map) != dict(STYLE_TIME_MAP):
@@ -146,17 +151,18 @@ def build_assignments(
         raise CalendarContractError("posting times must be naive wall-clock values in IST")
     if any(not value or not value.strip() for value in media_links.values()):
         raise CalendarContractError("every style requires a verified non-empty media link")
-    if not caption or not caption.strip():
+    if not isinstance(caption, str) or not caption.strip():
         raise CalendarContractError("approved caption is required")
-    if not cta or not cta.strip():
+    if not isinstance(cta, str) or not cta.strip():
         raise CalendarContractError("approved SEO CTA is required")
-    if not hashtags or not hashtags.strip():
+    if not isinstance(hashtags, str) or not hashtags.strip():
         raise CalendarContractError("approved SEO hashtags are required")
 
     style_for_time = {posting_time: style for style, posting_time in style_time_map.items()}
     rows = tuple(
         PostingAssignment(
             content_id=content_id,
+            offer_id=offer_id,
             target_date=target_date,
             account_id=account_id,
             posting_time=posting_time,
@@ -169,7 +175,8 @@ def build_assignments(
         for account_id in ACCOUNTS
         for posting_time in POSTING_TIMES
     )
-    validate_assignments(rows, expected_content_id=content_id, expected_target_date=target_date)
+    validate_assignments(rows, expected_content_id=content_id, expected_offer_id=offer_id,
+                         expected_target_date=target_date)
     return rows
 
 
@@ -177,6 +184,7 @@ def validate_assignments(
     rows: Sequence[PostingAssignment],
     *,
     expected_content_id: str | None = None,
+    expected_offer_id: str | None = None,
     expected_target_date: date | None = None,
 ) -> None:
     """Raise on any deviation from the 4-account × 4-time Cartesian product."""
@@ -192,10 +200,16 @@ def validate_assignments(
         raise CalendarContractError("assignments must cover the four approved times")
     if {row.style_id for row in rows} != set(STYLES):
         raise CalendarContractError("assignments must cover the four approved styles")
+    if any(STYLE_TIME_MAP.get(row.style_id) != row.posting_time for row in rows):
+        raise CalendarContractError("style/time pairs must match the approved posting schedule")
     if any(row.target_date.weekday() == 6 for row in rows):
         raise CalendarContractError("Sunday target dates produce no assignments")
     if expected_content_id is not None and {row.content_id for row in rows} != {expected_content_id}:
         raise CalendarContractError("all assignments must use the admitted content_id")
+    if len({row.offer_id for row in rows}) != 1 or any(not row.offer_id.strip() for row in rows):
+        raise CalendarContractError("all assignments must use one non-empty offer_id")
+    if expected_offer_id is not None and {row.offer_id for row in rows} != {expected_offer_id}:
+        raise CalendarContractError("all assignments must use the admitted offer_id")
     if expected_target_date is not None and {row.target_date for row in rows} != {expected_target_date}:
         raise CalendarContractError("all assignments must use the frozen target_date")
 

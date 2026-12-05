@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests" / "render"))
 
+from a3_cce_edit_room.jobs import validate_final_output_probe
 from a3_cce_edit_room.render import bind_and_verify_assets, compile_ffmpeg_plan
 from test_render import sample_manifest
 
@@ -82,7 +83,7 @@ class SyntheticFfmpegTests(unittest.TestCase):
 
             probe = subprocess.run(
                 ["ffprobe", "-v", "error", "-show_entries",
-                 "stream=codec_name,codec_type,width,height,r_frame_rate",
+                 "stream=codec_name,codec_type,width,height,r_frame_rate,duration,duration_ts,time_base",
                  "-show_entries", "format=duration", "-of", "json", str(output)],
                 check=True, capture_output=True, text=True,
             )
@@ -93,6 +94,11 @@ class SyntheticFfmpegTests(unittest.TestCase):
                               video["r_frame_rate"]), ("h264", 1080, 1920, "30/1"))
             self.assertEqual(sound["codec_name"], "aac")
             self.assertLessEqual(abs(float(data["format"]["duration"]) - 11.4), 0.12)
+            acceptance = validate_final_output_probe(data, manifest)
+            self.assertEqual(acceptance["video_width"], 1080)
+            self.assertEqual(acceptance["video_height"], 1920)
+            self.assertEqual(acceptance["audio_codec"], "aac")
+            self.assertLessEqual(abs(acceptance["audio_stream_duration_seconds"] - 11.4), 0.12)
 
 
 if __name__ == "__main__":

@@ -29,8 +29,15 @@ class CalendarContractTests(unittest.TestCase):
         self.assertEqual(decision.reason, "target_date_is_sunday")
 
     def test_requires_ten_am_ist_and_aware_time(self):
+        within_trigger_minute = datetime(
+            2026, 12, 5, 10, 0, 37, 812345,
+            tzinfo=timezone(timedelta(hours=5, minutes=30)),
+        )
+        self.assertEqual(decide_target(within_trigger_minute).target_date, date(2026, 12, 15))
         with self.assertRaisesRegex(CalendarContractError, "10:00"):
             decide_target(datetime(2026, 12, 5, 9, 59, tzinfo=timezone(timedelta(hours=5, minutes=30))))
+        with self.assertRaisesRegex(CalendarContractError, "10:00"):
+            decide_target(datetime(2026, 12, 5, 10, 1, tzinfo=timezone(timedelta(hours=5, minutes=30))))
         with self.assertRaisesRegex(CalendarContractError, "timezone-aware"):
             decide_target(datetime(2026, 12, 5, 10, 0))
 
@@ -45,6 +52,7 @@ class CalendarContractTests(unittest.TestCase):
         links = {style: f"https://drive.example/{style}.mp4" for style in STYLES}
         rows = build_assignments(
             content_id="CONTENT_001",
+            offer_id="OFFER_001",
             target_date=date(2026, 12, 15),
             style_time_map=style_time_map,
             media_links=links,
@@ -55,6 +63,7 @@ class CalendarContractTests(unittest.TestCase):
         self.assertEqual(len(rows), 16)
         self.assertEqual(len({row.identity for row in rows}), 16)
         self.assertEqual({row.account_id for row in rows}, set(ACCOUNTS))
+        self.assertEqual({row.offer_id for row in rows}, {"OFFER_001"})
         for account in ACCOUNTS:
             per_account = [row for row in rows if row.account_id == account]
             self.assertEqual({row.style_id for row in per_account}, set(STYLES))
@@ -69,12 +78,14 @@ class CalendarContractTests(unittest.TestCase):
             utc = row.posting_datetime_utc
             self.assertEqual((utc.hour, utc.minute), expected_utc[row.posting_time])
             self.assertEqual(utc.date(), row.target_date)
-        validate_assignments(rows, expected_content_id="CONTENT_001", expected_target_date=date(2026, 12, 15))
+        validate_assignments(rows, expected_content_id="CONTENT_001", expected_offer_id="OFFER_001",
+                             expected_target_date=date(2026, 12, 15))
 
     def test_rejects_incomplete_media_mapping_and_sunday_fanout(self):
         with self.assertRaisesRegex(CalendarContractError, "media_links"):
             build_assignments(
                 content_id="CONTENT_001",
+                offer_id="OFFER_001",
                 target_date=date(2026, 12, 15),
                 style_time_map=dict(zip(STYLES, POSTING_TIMES)),
                 media_links={"STYLE_01": "https://drive.example/one.mp4"},
@@ -85,7 +96,21 @@ class CalendarContractTests(unittest.TestCase):
         with self.assertRaisesRegex(CalendarContractError, "Sunday"):
             build_assignments(
                 content_id="CONTENT_001",
+                offer_id="OFFER_001",
                 target_date=date(2026, 12, 20),
+                style_time_map=dict(zip(STYLES, POSTING_TIMES)),
+                media_links={style: f"https://drive.example/{style}.mp4" for style in STYLES},
+                caption="approved caption",
+                cta="approved CTA",
+                hashtags="#approved",
+            )
+
+    def test_requires_explicit_offer_id(self):
+        with self.assertRaisesRegex(CalendarContractError, "offer_id"):
+            build_assignments(
+                content_id="CONTENT_001",
+                offer_id=" ",
+                target_date=date(2026, 12, 15),
                 style_time_map=dict(zip(STYLES, POSTING_TIMES)),
                 media_links={style: f"https://drive.example/{style}.mp4" for style in STYLES},
                 caption="approved caption",

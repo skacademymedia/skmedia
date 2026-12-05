@@ -30,6 +30,7 @@ def sample_manifest():
     return {
         "schema_version": "a3-cce-edit-manifest/v1",
         "content_id": "FIXTURE_001",
+        "offer_id": "OFFER_FIXTURE_001",
         "style_id": "STYLE_01",
         "slots": slots,
         "junctions": [
