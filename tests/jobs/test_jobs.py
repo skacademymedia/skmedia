@@ -165,6 +165,50 @@ class JobRunnerTests(unittest.TestCase):
             self.assertEqual(int(command[cap_index + 1]), self.runner.max_output_bytes)
             self.assertEqual(command[-1], stage["output_path"])
 
+    def test_output_store_capacity_is_checked_before_a_stage_launch(self):
+        self.runner.max_output_store_bytes = 1_048_576
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="output-store-full")
+        (self.outputs / "prior-stage.bin").write_bytes(bytes(1_048_576))
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen") as launch:
+            with self.assertRaisesRegex(StageBlocked, "capacity is exhausted"):
+                self.runner.run(receipt["job_id"])
+        launch.assert_not_called()
+        self.assertEqual(self.runner.status(receipt["job_id"])["stages"][1]["status"],
+                         "PENDING")
+
+    def test_output_store_scan_fails_closed_on_unreadable_subdirectory(self):
+        unreadable = self.outputs / "unreadable"
+        unreadable.mkdir()
+        os.chmod(unreadable, 0)
+        try:
+            with self.assertRaisesRegex(JobError, "traversal failed closed"):
+                self.runner._measure_output_store()
+        finally:
+            os.chmod(unreadable, 0o700)
+
+    def test_stage_file_cap_is_reduced_to_remaining_output_store_capacity(self):
+        self.runner.max_output_bytes = 4_194_304
+        self.runner.max_output_store_bytes = 2_097_152
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="output-store-remaining")
+        (self.outputs / "prior-stage.bin").write_bytes(bytes(1_572_864))
+        launched = []
+
+        def fake_popen(argv, **kwargs):
+            launched.append(tuple(argv))
+            return FakeProcess(argv)
+
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen):
+            self.runner._run_stage(receipt["job_id"], "render_01")
+        cap_index = launched[0].index("-fs")
+        self.assertEqual(int(launched[0][cap_index + 1]), 524_288)
+        updated = self.runner.status(receipt["job_id"])["stages"][1]
+        with self.runner._connect() as db:
+            persisted_command = json.loads(db.execute(
+                "SELECT argv_json FROM stages WHERE job_id=? AND stage_name=?",
+                (receipt["job_id"], "render_01")).fetchone()[0])
+        self.assertEqual(persisted_command[cap_index + 1], "524288")
+        self.assertEqual(updated["status"], "SUCCEEDED")
+
     def test_stage_at_file_size_cap_becomes_uncertain(self):
         self.runner.max_output_bytes = 1_048_576
         receipt = self.runner.create_or_get(self.manifest, edit_revision="at-output-cap")
@@ -174,7 +218,7 @@ class JobRunnerTests(unittest.TestCase):
             return FakeProcess(argv, create_output=False)
 
         with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen):
-            with self.assertRaisesRegex(StageBlocked, "size cap"):
+            with self.assertRaisesRegex(StageBlocked, "size/file-store cap"):
                 self.runner.run(receipt["job_id"])
         result = self.runner.status(receipt["job_id"])
         self.assertEqual(result["stages"][1]["status"], "UNCERTAIN")
@@ -263,7 +307,8 @@ class JobRunnerTests(unittest.TestCase):
     def test_source_probe_uses_fixed_bounded_ffprobe_invocation(self):
         payload = {
             "streams": [{"codec_type": "video", "codec_name": "h264", "width": 1080,
-                         "height": 1920, "avg_frame_rate": "30/1", "duration": "2.0"}],
+                         "height": 1920, "pix_fmt": "yuv420p",
+                         "avg_frame_rate": "30/1", "duration": "2.0"}],
             "format": {"format_name": "mov,mp4", "duration": "2.0"},
         }
         with patch("a3_cce_edit_room.jobs._bounded_probe_call") as run:
@@ -278,6 +323,8 @@ class JobRunnerTests(unittest.TestCase):
         self.assertEqual(kwargs["stderr_limit"], 4_096)
         self.assertEqual(measured["duration_seconds"], 2.0)
         self.assertEqual(measured["streams"][0]["codec_name"], "h264")
+        self.assertEqual(measured["streams"][0]["pix_fmt"], "yuv420p")
+        self.assertIn("pix_fmt", args[0][4])
 
     def test_source_video_profile_is_measured_and_envelope_bounded(self):
         profile = validate_source_video_profile(

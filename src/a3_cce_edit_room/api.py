@@ -15,6 +15,7 @@ import re
 import stat
 import tempfile
 import threading
+import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -36,6 +37,77 @@ ASSET_PATH = re.compile(r"^/v1/assets/([A-Za-z0-9][A-Za-z0-9_.-]{0,127})/([A-Za-
 ASSET_LOCK = threading.Lock()
 
 
+class RequestDeadlineExceeded(Exception):
+    """An HTTP request exceeded the configured wall-clock deadline."""
+
+
+class DeadlineReader:
+    """Buffered request-body reader that rechecks a wall deadline per socket read."""
+
+    def __init__(self, handler: "Handler", stream: Any):
+        self.handler = handler
+        self.stream = stream
+        self.buffer = bytearray()
+
+    def _fill(self) -> bool:
+        try:
+            self.handler._set_read_deadline_timeout()
+            chunk = self.stream.read1(65_536)
+        except TimeoutError:
+            if time.monotonic() >= self.handler._request_deadline:
+                raise RequestDeadlineExceeded from None
+            raise
+        if time.monotonic() >= self.handler._request_deadline:
+            raise RequestDeadlineExceeded
+        if chunk:
+            self.buffer.extend(chunk)
+            return True
+        return False
+
+    def read(self, size: int = -1) -> bytes:
+        if size < 0:
+            raise ValueError("deadline reader requires a bounded read")
+        result = bytearray()
+        while len(result) < size:
+            if not self.buffer and not self._fill():
+                break
+            take = min(size - len(result), len(self.buffer))
+            result.extend(self.buffer[:take])
+            del self.buffer[:take]
+        return bytes(result)
+
+    def read1(self, size: int = -1) -> bytes:
+        if size < 0:
+            size = 65_536
+        if not self.buffer and not self._fill():
+            return b""
+        take = min(size, len(self.buffer))
+        result = bytes(self.buffer[:take])
+        del self.buffer[:take]
+        return result
+
+    def readline(self, limit: int = -1) -> bytes:
+        if limit < 0:
+            limit = 65_537
+        result = bytearray()
+        while len(result) < limit:
+            if not self.buffer and not self._fill():
+                break
+            newline = self.buffer.find(b"\n", 0, min(len(self.buffer), limit - len(result)))
+            if newline >= 0:
+                take = newline + 1
+            else:
+                take = min(len(self.buffer), limit - len(result))
+            result.extend(self.buffer[:take])
+            del self.buffer[:take]
+            if newline >= 0:
+                break
+        return bytes(result)
+
+    def close(self) -> None:
+        self.stream.close()
+
+
 def _admission_now() -> datetime:
     """Use the worker's own clock for admission; callers cannot backdate work."""
     return datetime.now(IST)
@@ -45,13 +117,41 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "A3EditRoom/0.2"
     sys_version = ""
 
+    def setup(self) -> None:
+        super().setup()
+        self.rfile = DeadlineReader(self, self.rfile)
+
+    def handle_one_request(self) -> None:
+        self._request_deadline = time.monotonic() + self.server.total_request_timeout_seconds
+        try:
+            super().handle_one_request()
+        except RequestDeadlineExceeded:
+            self.close_connection = True
+            try:
+                self.connection.settimeout(self.server.request_timeout_seconds)
+                self._json(408, {"error": "request_deadline_exceeded"},
+                           enforce_deadline=False)
+            except OSError:
+                pass
+        except TimeoutError:
+            self.close_connection = True
+
+    def _set_read_deadline_timeout(self) -> None:
+        remaining = self._request_deadline - time.monotonic()
+        if remaining <= 0:
+            raise RequestDeadlineExceeded
+        self.connection.settimeout(min(self.server.request_timeout_seconds, remaining))
+
     def log_message(self, fmt: str, *args: Any) -> None:
         # Do not log auth headers, request bodies, query strings, or user data.
         print(f"{self.log_date_time_string()} {self.command} {self.path.split('?')[0]} "
               f"{args[1] if len(args) > 1 else ''}")
 
-    def _json(self, status: int, payload: dict[str, Any]) -> None:
+    def _json(self, status: int, payload: dict[str, Any], *,
+              enforce_deadline: bool = True) -> None:
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
+        if enforce_deadline:
+            self._set_read_deadline_timeout()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -102,6 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
 
     def do_GET(self) -> None:
+        self._set_read_deadline_timeout()
         if self.path == "/health":
             self._json(200, {"ok": True, "service": "a3-cce-edit-room", "mode": "worker"})
             return
@@ -168,6 +269,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not_found"})
 
     def do_POST(self) -> None:
+        self._set_read_deadline_timeout()
         if not self._authorized():
             self._json(401, {"error": "unauthorized"})
             return
@@ -498,11 +600,13 @@ class Handler(BaseHTTPRequestHandler):
                     raise OSError("artifact receipt size/type mismatch")
                 hasher = hashlib.sha256()
                 for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    self._set_read_deadline_timeout()
                     hasher.update(block)
                 if not hmac.compare_digest(hasher.hexdigest(), digest):
                     raise OSError("artifact digest changed")
                 stream.seek(0)
                 filename = urllib.parse.quote(resolved.name, safe="._-")
+                self._set_read_deadline_timeout()
                 self.send_response(200)
                 self.send_header("Content-Type", "video/mp4")
                 self.send_header("Content-Length", str(size))
@@ -512,6 +616,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 headers_sent = True
                 for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    try:
+                        self._set_read_deadline_timeout()
+                    except RequestDeadlineExceeded:
+                        self.close_connection = True
+                        return
                     self.wfile.write(block)
         except (OSError, ValueError) as exc:
             if not headers_sent:
@@ -538,7 +647,12 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     max_handlers = 8
     request_timeout_seconds = 60
 
-    def __init__(self, server_address: tuple[str, int], handler_class: type[BaseHTTPRequestHandler]):
+    def __init__(self, server_address: tuple[str, int], handler_class: type[BaseHTTPRequestHandler],
+                 *, total_request_timeout_seconds: int = 900):
+        if (type(total_request_timeout_seconds) is not int
+                or not 1 <= total_request_timeout_seconds <= 7200):
+            raise ValueError("total request timeout must be 1 to 7200 seconds")
+        self.total_request_timeout_seconds = total_request_timeout_seconds
         self._request_slots = threading.BoundedSemaphore(self.max_handlers)
         super().__init__(server_address, handler_class)
 
@@ -568,7 +682,7 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
         finally:
             self._request_slots.release()
 
-def _configured_runner() -> Any | None:
+def _configured_runner() -> tuple[Any, int] | None:
     state_path = os.environ.get("EDIT_ROOM_STATE_PATH")
     asset_root = os.environ.get("EDIT_ROOM_ASSET_ROOT")
     output_root = os.environ.get("EDIT_ROOM_OUTPUT_ROOT")
@@ -581,13 +695,18 @@ def _configured_runner() -> Any | None:
     try:
         stage_timeout = int(os.environ.get("EDIT_ROOM_STAGE_TIMEOUT_SECONDS", "900"))
         max_output_bytes = int(os.environ.get("EDIT_ROOM_MAX_OUTPUT_BYTES", "536870912"))
+        max_output_store_bytes = int(os.environ.get("EDIT_ROOM_MAX_OUTPUT_STORE_BYTES",
+                                                    str(17_179_869_184)))
+        request_timeout = int(os.environ.get("EDIT_ROOM_MAX_REQUEST_SECONDS", "900"))
     except ValueError:
         raise SystemExit("render timeout and output-byte caps must be integers") from None
     from .jobs import JobRunner
     os.makedirs(os.path.dirname(os.path.abspath(state_path)), exist_ok=True)
-    return JobRunner(state_path, asset_root=asset_root, output_root=output_root,
-                     stage_timeout_seconds=stage_timeout,
-                     max_output_bytes=max_output_bytes)
+    runner = JobRunner(state_path, asset_root=asset_root, output_root=output_root,
+                       stage_timeout_seconds=stage_timeout,
+                       max_output_bytes=max_output_bytes,
+                       max_output_store_bytes=max_output_store_bytes)
+    return runner, request_timeout
 
 
 def main() -> None:
@@ -596,8 +715,14 @@ def main() -> None:
     os.makedirs(os.environ.get("XDG_CACHE_HOME", "/tmp/.cache"), exist_ok=True)
     bind = os.environ.get("EDIT_ROOM_BIND", "0.0.0.0")
     port = int(os.environ.get("EDIT_ROOM_PORT", "8780"))
-    server = BoundedThreadingHTTPServer((bind, port), Handler)
-    server.job_runner = _configured_runner()
+    configured = _configured_runner()
+    if configured is None:
+        runner, request_timeout = None, int(os.environ.get("EDIT_ROOM_MAX_REQUEST_SECONDS", "900"))
+    else:
+        runner, request_timeout = configured
+    server = BoundedThreadingHTTPServer((bind, port), Handler,
+                                        total_request_timeout_seconds=request_timeout)
+    server.job_runner = runner
     print(f"A3 CCE Edit Room worker listening on {bind}:{port}", flush=True)
     server.serve_forever()
 

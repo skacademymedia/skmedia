@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from datetime import datetime
 import urllib.error
@@ -404,6 +405,55 @@ class WorkerApiTests(unittest.TestCase):
                     server._request_slots.release()
         finally:
             server.server_close()
+
+    def test_total_request_deadline_stops_a_slow_body(self):
+        server = BoundedThreadingHTTPServer(
+            ("127.0.0.1", 0), Handler, total_request_timeout_seconds=1)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        client = socket.create_connection(server.server_address, timeout=3)
+        try:
+            client.sendall((
+                "POST /v1/manifests/validate HTTP/1.1\r\n"
+                f"Host: 127.0.0.1:{server.server_port}\r\n"
+                f"Authorization: Bearer {self.token}\r\n"
+                "Content-Type: application/json\r\n"
+                "Content-Length: 2\r\n"
+                "Connection: close\r\n\r\n{").encode())
+            time.sleep(1.2)
+            response = client.recv(1024)
+            self.assertIn(b"408 Request Timeout", response)
+            self.assertIn(b"request_deadline_exceeded", response)
+        finally:
+            client.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def test_total_request_deadline_rejects_late_handler_response(self):
+        class SlowHandler(Handler):
+            def do_GET(self):
+                time.sleep(1.2)
+                self._json(200, {"ok": True})
+
+        server = BoundedThreadingHTTPServer(
+            ("127.0.0.1", 0), SlowHandler, total_request_timeout_seconds=1)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        client = socket.create_connection(server.server_address, timeout=3)
+        try:
+            client.sendall((
+                "GET /health HTTP/1.1\r\n"
+                f"Host: 127.0.0.1:{server.server_port}\r\n"
+                "Connection: close\r\n\r\n").encode())
+            response = client.recv(1024)
+            self.assertIn(b"408 Request Timeout", response)
+            self.assertNotIn(b"200 OK", response)
+        finally:
+            client.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":

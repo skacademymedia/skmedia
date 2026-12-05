@@ -19,6 +19,13 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 docker build -t a3-cce-edit-room:local-qualification .
 ```
 
+Audio preparation runs a pinned Silero ONNX VAD to protect likely speech spans
+before it trims long low-volume gaps. VAD is not transcription or forced
+alignment; approved text still requires exact externally supplied word timings.
+The ASR provider remains unqualified. Each manifest binds the six occupied
+slots to a content-specific approval reference, source-record digest and map
+selection digest; the upstream provider must establish that reference's origin.
+
 The tests use synthetic media only. The render plan runs serially and refuses
 overwrites; its five output stages require unique, reconciled job paths. Before
 rendering, bind input paths with `bind_and_verify_assets()` so media stays under
@@ -37,10 +44,20 @@ when `EDIT_ROOM_STATE_PATH`, `EDIT_ROOM_ASSET_ROOT`, and
 positive `EDIT_ROOM_MAX_UPLOAD_BYTES` and
 `EDIT_ROOM_MAX_ASSET_STORE_BYTES` limits. Each FFmpeg stage also has a configurable
 timeout (local default 900 seconds; deployment Compose requires a benchmarked
-value); timeout leaves a durable `UNCERTAIN` stage for reconciliation. Do not put
+value) and a per-file output cap (local default 512 MiB; Compose requires a
+benchmarked value). It also requires a total logical output-store cap and a
+total HTTP request deadline in deployment. The runner serializes stages within
+its single worker process, reduces each stage's file cap to remaining output
+store capacity, and persists the effective cap in the stage receipt. FFmpeg may
+overshoot `-fs` by its final write chunk; an output at or above its file/store
+cap stays `UNCERTAIN` for reconciliation. Host filesystem quotas remain the
+hard boundary for output, intermediate files and state. The API checks its
+request deadline while receiving request lines, headers and bodies, before
+dispatch and before sending responses or artifact chunks. A synchronous local
+probe or database call already in progress cannot be preempted; its operation
+timeout still applies, and a late response is rejected. Do not put
 tokens in the repository. The worker HTTP server caps concurrent handlers at
-eight and applies a 60-second socket idle timeout; the total request can still
-last longer while a client continues streaming data.
+eight and applies a 60-second socket idle timeout.
 Local launch example:
 
 ```sh

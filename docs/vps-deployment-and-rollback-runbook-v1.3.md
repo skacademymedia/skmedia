@@ -10,7 +10,7 @@ Do not start target changes until the operator has:
 2. Obtained the separate VPS TXT handoff through the authorized source and verified the intended SSH origin, current host identity and permitted account without copying the original Windows private key.
 3. Completed the non-destructive host inventory and verified Docker project collision, CPU/RAM headroom, existing A3 service health, output/state/asset filesystem quota, backup/recovery and rollback.
 4. Published approved container image by immutable OCI digest and reviewed third-party license/notice obligations. The present local image ID is not an OCI manifest digest.
-5. Selected `EDIT_ROOM_STAGE_TIMEOUT_SECONDS`, upload caps and host quotas from a representative approved workload benchmark. Compose currently fails closed when those values are not set. Compose does not enforce named-volume disk quotas.
+5. Selected `EDIT_ROOM_STAGE_TIMEOUT_SECONDS`, `EDIT_ROOM_MAX_OUTPUT_BYTES`, `EDIT_ROOM_MAX_OUTPUT_STORE_BYTES`, `EDIT_ROOM_MAX_REQUEST_SECONDS`, upload caps and host quotas from a representative approved workload benchmark. Compose currently fails closed when those values are not set. Compose does not enforce host filesystem quotas.
 6. Verified the exact source and Posting Engine schema/consumer/lock contract, approved Drive destination, authenticated Google identity and downstream media-link download behavior before enabling those paths.
 7. Recorded the distinct authorization for any live Drive upload, Posting Registry write, `REEL` activation, or recurring production schedule. Plan approval alone is not that effect grant.
 
@@ -35,7 +35,7 @@ Inspect only the A3 services, project files, mounts, dependencies and health nee
 ## Installation sequence
 
 1. Stage the reviewed Compose file and secret references in an authorized operator-only directory. Keep `.env`, API token, TLS material, and Google credentials outside Git and output evidence. Do not give root SSH or Docker socket access to the recurring controller.
-2. Set the approved OCI repository and immutable manifest digest plus measured file/store caps and benchmarked stage timeout. Apply host-enforced quotas for state, assets and outputs before launch; a Compose named volume alone is not a quota.
+2. Set the approved OCI repository and immutable manifest digest plus measured asset/output-store caps, request deadline, upload limits and benchmarked stage timeout. Apply host-enforced quotas for state, assets and outputs before launch; a Compose bind mount alone is not a quota.
 3. Render and inspect the resolved Compose configuration. Confirm non-root UID 10001, 2 CPU / 4 GB caps (or plan-approved measured values), read-only root, dropped capabilities, no-new-privileges, internal/no-egress worker network and loopback-only port 8780. Verify no token or secret appears in captured output.
 4. Start only the dedicated `a3-cce-edit-room` Compose project after confirming no project-name collision and approved deployment authority. Do not run `docker system prune` or touch unrelated services.
 5. Verify the container's actual image digest, user, resource limits, mount quotas, FFmpeg/ffprobe/fonts, health endpoint and restart behavior. Put the API behind the approved TLS proxy with hostname verification and strict authentication; never expose the worker's plain HTTP port publicly.

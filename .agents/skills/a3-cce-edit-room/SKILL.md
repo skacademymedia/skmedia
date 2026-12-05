@@ -35,11 +35,14 @@ those current contracts and access paths are verified.
 3. Verify the exact source registry headers, content/style identities, all 24
    approved clips, six occupied positions per style, narration, Script, Audio
    Doc, SEO and approved caption. Hold if a mapping or field is missing.
-4. Prepare one shared narration, then align recognized word times against the
+4. Prepare one shared narration with the pinned Silero VAD path. It protects
+   model-detected speech intervals while FFmpeg trims low-volume gaps. VAD does
+   not establish spoken-word completeness. Align recognized word times against the
    exact approved Audio Doc. Preserve its spelling and punctuation; fail closed
    on transcription mismatch, timing overlap, missing words or unclear speech.
-   The local aligner consumes word timestamps from a separately qualified ASR
-   model; it does not generate recognition itself.
+   The local validator consumes per-word timestamps from a separately qualified
+   ASR/aligner; the current candidate does not include Tamil-capable ASR or
+   forced alignment. Do not substitute guessed timestamps.
 5. Prepare the shared audio without changing the source, and build four
    digest-bound manifests. Worker admission probes each source video and the
    shared narration with bounded `ffprobe`, checks declared trim/duration values
@@ -75,6 +78,19 @@ the 10:00 minute and rejects other minutes. The service must not expose
 arbitrary command execution or open URL fetching. Before VPS use, point Compose
 at pre-created, quota-controlled state, asset and output host paths; Compose
 mounts alone do not enforce disk quotas.
+
+The worker serializes render stages in its single process and enforces a
+configured logical output-store cap, reducing each stage's `-fs` limit to the
+remaining capacity. FFmpeg can overshoot that limit by its final write chunk;
+the host filesystem quota remains the hard boundary and must include persisted
+intermediate files. Configure and benchmark `EDIT_ROOM_MAX_OUTPUT_BYTES`,
+`EDIT_ROOM_MAX_OUTPUT_STORE_BYTES`, `EDIT_ROOM_STAGE_TIMEOUT_SECONDS`, and
+`EDIT_ROOM_MAX_REQUEST_SECONDS` before target use. The API checks its request
+deadline on reads, before dispatch and before responses, in addition to its
+idle socket timeout. An in-flight synchronous bounded probe/database operation
+is not forcibly preempted. Compose requires these values, but cannot select
+safe production limits without the approved workload and host capacity
+measurements.
 
 Batch admission freezes the worker-observed Asia/Kolkata date and D+10 target.
 A skipped Sunday target creates no jobs. Persist the returned batch ID. Use

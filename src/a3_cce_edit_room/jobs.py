@@ -15,7 +15,9 @@ import os
 import selectors
 import signal
 import sqlite3
+import stat
 import subprocess
+import threading
 import time
 from datetime import datetime, timezone
 from fractions import Fraction
@@ -149,7 +151,7 @@ def probe_source_media(path: str | Path, *, ffprobe_bin: str = "ffprobe",
         raise JobError("source media must be a regular file")
     command = [
         ffprobe_bin, "-v", "error", "-show_entries",
-        "stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,duration,duration_ts,time_base,sample_rate,channels",
+        "stream=codec_type,codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate,duration,duration_ts,time_base,sample_rate,channels",
         "-show_entries", "format=format_name,duration", "-of", "json", str(source),
     ]
     try:
@@ -318,7 +320,8 @@ class JobRunner:
     def __init__(self, state_path: str | Path, *, asset_root: str | Path,
                  output_root: str | Path, ffmpeg_bin: str = "ffmpeg",
                  ffprobe_bin: str = "ffprobe", stage_timeout_seconds: int = 900,
-                 max_output_bytes: int = 536_870_912) -> None:
+                 max_output_bytes: int = 536_870_912,
+                 max_output_store_bytes: int = 17_179_869_184) -> None:
         if str(state_path) == ":memory:":
             raise ValueError("state_path must be a durable SQLite file")
         self.state_path = Path(state_path).expanduser().absolute()
@@ -338,10 +341,16 @@ class JobRunner:
             raise ValueError("stage_timeout_seconds must be an integer from 1 through 3600")
         if type(max_output_bytes) is not int or not 1_048_576 <= max_output_bytes <= 8_589_934_592:
             raise ValueError("max_output_bytes must be between 1 MiB and 8 GiB")
+        if type(max_output_store_bytes) is not int or not 1_048_576 <= max_output_store_bytes <= 274_877_906_944:
+            raise ValueError("max_output_store_bytes must be between 1 MiB and 256 GiB")
         self.ffmpeg_bin = ffmpeg_bin
         self.ffprobe_bin = ffprobe_bin
         self.stage_timeout_seconds = stage_timeout_seconds
         self.max_output_bytes = max_output_bytes
+        self.max_output_store_bytes = max_output_store_bytes
+        # This service owns one worker process and one output tree. Serialize
+        # stages so concurrent API requests cannot race capacity admission.
+        self._stage_run_lock = threading.Lock()
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -472,6 +481,8 @@ class JobRunner:
                         _canonical({"input_manifest_sha256": input_digest,
                                     "asset_root": str(self.asset_root),
                                     "output_root": str(self.output_root),
+                                    "max_output_bytes_per_stage": self.max_output_bytes,
+                                    "max_output_store_bytes": self.max_output_store_bytes,
                                     "source_probes": source_probes})))
             db.execute("UPDATE jobs SET updated_at=? WHERE job_id=?", (now, job_id))
             db.execute("COMMIT")
@@ -535,18 +546,19 @@ class JobRunner:
     def run(self, job_id: str) -> dict[str, Any]:
         """Run pending stages serially; stop at first failure or uncertain result."""
         self._assert_job_id(job_id)
-        while True:
-            current = self.status(job_id)
-            render_stages = [stage for stage in current["stages"]
-                             if stage["stage_name"].startswith("render_")]
-            pending = next((stage for stage in render_stages
-                            if stage["status"] == "PENDING"), None)
-            if pending is None:
-                return self.status(job_id)
-            earlier = render_stages[:pending["ordinal"] - 1]
-            if any(stage["status"] != "SUCCEEDED" for stage in earlier):
-                raise StageBlocked("prior render stage is not durably accepted")
-            self._run_stage(job_id, pending["stage_name"])
+        with self._stage_run_lock:
+            while True:
+                current = self.status(job_id)
+                render_stages = [stage for stage in current["stages"]
+                                 if stage["stage_name"].startswith("render_")]
+                pending = next((stage for stage in render_stages
+                                if stage["status"] == "PENDING"), None)
+                if pending is None:
+                    return self.status(job_id)
+                earlier = render_stages[:pending["ordinal"] - 1]
+                if any(stage["status"] != "SUCCEEDED" for stage in earlier):
+                    raise StageBlocked("prior render stage is not durably accepted")
+                self._run_stage(job_id, pending["stage_name"])
 
     def _run_stage(self, job_id: str, stage_name: str) -> None:
         db = self._connect()
@@ -560,6 +572,18 @@ class JobRunner:
             command = json.loads(row["argv_json"])
             target = Path(row["output_path"])
             self._verify_output_target(str(target))
+            used_output_bytes = self._measure_output_store()
+            available_output_bytes = self.max_output_store_bytes - used_output_bytes
+            if available_output_bytes <= 0:
+                db.execute("ROLLBACK")
+                raise StageBlocked("output store capacity is exhausted; no render stage was started")
+            stage_output_cap = min(self.max_output_bytes, available_output_bytes)
+            try:
+                cap_index = command.index("-fs")
+                command[cap_index + 1] = str(stage_output_cap)
+            except (ValueError, IndexError, TypeError):
+                db.execute("ROLLBACK")
+                raise StageBlocked("render stage lacks its durable output-size guard") from None
             if target.exists() or target.is_symlink():
                 observation = _file_observation(str(target))
                 db.execute("UPDATE stages SET status='UNCERTAIN', observation_json=?, "
@@ -573,9 +597,10 @@ class JobRunner:
             now = _now()
             db.execute("UPDATE stages SET status='RUNNING', attempt_count=attempt_count+1, "
                        "started_at=?, finished_at=NULL, pid=NULL, proc_start_identity=NULL, "
-                       "exit_code=NULL, output_size_bytes=NULL, output_sha256=NULL, error=NULL "
+                       "exit_code=NULL, output_size_bytes=NULL, output_sha256=NULL, error=NULL, "
+                       "argv_json=? "
                        "WHERE job_id=? AND stage_name=?",
-                       (now, job_id, stage_name))
+                       (now, _canonical(command), job_id, stage_name))
             db.execute("UPDATE jobs SET state='RUNNING', updated_at=?, last_error=NULL WHERE job_id=?",
                        (now, job_id))
             db.execute("COMMIT")
@@ -640,12 +665,17 @@ class JobRunner:
                 output_size = target.stat().st_size
             except OSError:
                 output_size = 0
-            if output_size >= self.max_output_bytes:
+            try:
+                total_output_bytes = self._measure_output_store()
+            except JobError:
+                total_output_bytes = self.max_output_store_bytes + 1
+            if (output_size >= stage_output_cap
+                    or total_output_bytes > self.max_output_store_bytes):
                 self._mark_uncertain(
                     job_id, stage_name,
-                    f"FFmpeg output reached the {self.max_output_bytes}-byte file cap; reconcile before retry",
+                    "FFmpeg output reached its file/store cap; reconcile before retry",
                 )
-                raise StageBlocked("render output reached its configured size cap; reconcile before retry")
+                raise StageBlocked("render output reached its configured size/file-store cap; reconcile before retry")
         if stage_name == "render_05" and exit_code == 0:
             try:
                 output_probe = self._probe_final_output(job_id, str(target))
@@ -733,6 +763,26 @@ class JobRunner:
             raise StageBlocked("output parent is outside the configured output root")
         if not target.resolve(strict=False).is_relative_to(self.output_root):
             raise StageBlocked("output path resolves outside the configured output root")
+
+    def _measure_output_store(self) -> int:
+        """Count regular files below the dedicated output root without following links."""
+        total = 0
+        def fail_walk(error: OSError) -> None:
+            raise JobError("output store traversal failed closed") from error
+
+        for base, directories, filenames in os.walk(
+                self.output_root, followlinks=False, onerror=fail_walk):
+            base_path = Path(base)
+            for name in directories:
+                info = (base_path / name).lstat()
+                if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                    raise JobError("output store contains a non-directory or symbolic link")
+            for name in filenames:
+                info = (base_path / name).lstat()
+                if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+                    raise JobError("output store contains a non-regular file")
+                total += info.st_size
+        return total
 
     def _finish_stage(self, job_id: str, stage_name: str, *, exit_code: int | None,
                       error: str | None, definitely_not_started: bool = False,
