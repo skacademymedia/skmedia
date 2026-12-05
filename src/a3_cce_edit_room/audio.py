@@ -88,7 +88,7 @@ class AudioPreparationReport:
             }
 
         return {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "source_path": self.source_path,
             "output_path": self.output_path,
             "source_sha256": self.source_sha256,

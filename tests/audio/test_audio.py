@@ -111,10 +111,9 @@ class AudioPreparationTests(unittest.TestCase):
                              "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31")
             self.assertLessEqual(report.output_peak_dbfs, -0.1)
             self.assertTrue(output.exists())
-            self.assertEqual(
-                json.loads(output.with_suffix(".wav.report.json").read_text())["output_sha256"],
-                report.output_sha256,
-            )
+            sidecar = json.loads(output.with_suffix(".wav.report.json").read_text())
+            self.assertEqual(sidecar["schema_version"], "1.1")
+            self.assertEqual(sidecar["output_sha256"], report.output_sha256)
 
     def test_short_audio_is_retained_without_silence_cut(self):
         with tempfile.TemporaryDirectory() as directory:
