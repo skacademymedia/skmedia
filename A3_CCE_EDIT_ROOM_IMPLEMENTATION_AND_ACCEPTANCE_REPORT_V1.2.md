@@ -4,6 +4,8 @@
 **Date:** 5 December 2026 (Asia/Kolkata)
 **Integrated verdict:** `INCOMPLETE — local implementation scaffold verified; mandatory VPS, hosted-controller, registry, and production acceptance gates not met.`
 
+The implementation is committed locally as `c2d1b49ec60370f9080504e24ce589dcf19e11f0` on branch `work`. The configured origin advertises no refs, so this commit has not been pushed and remote privacy/main-branch state is unverified.
+
 ## Delivered local implementation
 
 - Reusable skill: `.agents/skills/a3-cce-edit-room/SKILL.md`.
@@ -44,7 +46,9 @@
 
 Only the attached mission prompt was available in `/workspace`; its SHA-256 is
 `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e`. The
-source manifest records missing source documents and the empty/unborn checkout.
+source manifest records missing source documents and the empty/unborn checkout
+at initial inspection. The local source is now a root commit on `work`; no
+upstream commit was fetched or remote branch created.
 The cloud runtime had no SSH/Google secret bindings or runtime variable entries
 and no Sheets/Drive plugin tools. No credential values were inspected or
 requested. No paid APIs, cloud spend, production writes, VPS changes or cleanup

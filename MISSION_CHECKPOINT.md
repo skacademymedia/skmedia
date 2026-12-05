@@ -8,6 +8,10 @@ Checkpoint time: 2026-12-05 (Asia/Kolkata). Mission remains resumable.
   no HEAD and no project files; `origin` is configured as
   `https://github.com/skacademymedia/skmedia.git`. The branch baseline is not a
   verified upstream commit.
+- The local implementation is now root commit
+  `c2d1b49ec60370f9080504e24ce589dcf19e11f0` on `work`. `git ls-remote` exposed
+  no remote refs; no push was attempted, and remote privacy/main-branch state is
+  unverified.
 - User attachment SHA-256:
   `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e`.
 - ER01 attempt `ER01-source-audit-20261205-01`: source inventory and three-level
