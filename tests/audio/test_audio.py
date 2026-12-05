@@ -1,13 +1,16 @@
 import hashlib
 import json
 import math
+import subprocess
 import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
+from src.a3_cce_edit_room import audio as audio_module
 from src.a3_cce_edit_room.audio import AudioPreparationError, prepare_audio
 
 
@@ -112,8 +115,36 @@ class AudioPreparationTests(unittest.TestCase):
             self.assertLessEqual(report.output_peak_dbfs, -0.1)
             self.assertTrue(output.exists())
             sidecar = json.loads(output.with_suffix(".wav.report.json").read_text())
-            self.assertEqual(sidecar["schema_version"], "1.1")
+            self.assertEqual(sidecar["schema_version"], "1.2")
             self.assertEqual(sidecar["output_sha256"], report.output_sha256)
+            self.assertEqual(sidecar["output_size_bytes"], output.stat().st_size)
+            self.assertEqual(sidecar["output_max_bytes"], 536_870_912)
+
+    def test_prepared_audio_output_cap_is_enforced_and_partial_is_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.wav"
+            output = root / "prepared.wav"
+            write_voice_timeline(source, [(0.5, True)])
+            cap = 1_048_576
+            launches = []
+            original_run = audio_module._run
+
+            def bounded_run(args, *, timeout):
+                if "-filter_complex" in args:
+                    launches.append(tuple(args))
+                    cap_index = args.index("-fs")
+                    self.assertEqual(args[cap_index + 1], str(cap))
+                    Path(args[-1]).write_bytes(bytes(cap))
+                    return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+                return original_run(args, timeout=timeout)
+
+            with patch.object(audio_module, "_run", side_effect=bounded_run):
+                with self.assertRaisesRegex(AudioPreparationError, "output byte cap"):
+                    prepare_audio(source, output, max_output_bytes=cap)
+            self.assertEqual(len(launches), 1)
+            self.assertFalse(output.exists())
+            self.assertFalse(output.with_suffix(".wav.report.json").exists())
 
     def test_short_audio_is_retained_without_silence_cut(self):
         with tempfile.TemporaryDirectory() as directory:

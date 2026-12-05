@@ -50,6 +50,8 @@ def fake_audio_report():
         output_path="prepared.wav",
         source_sha256="a" * 64,
         output_sha256=AUDIO_DIGEST,
+        output_size_bytes=len(b"prepared-wav-fixture"),
+        output_max_bytes=536_870_912,
         source_duration_seconds=12.0,
         output_duration_seconds=11.4,
         expected_output_duration_seconds=11.4,

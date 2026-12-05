@@ -22,7 +22,10 @@ docker build -t a3-cce-edit-room:local-qualification .
 Audio preparation runs a pinned Silero ONNX VAD to protect likely speech spans
 before it trims long low-volume gaps. VAD is not transcription or forced
 alignment; approved text still requires exact externally supplied word timings.
-The ASR provider remains unqualified. Each manifest binds the six occupied
+The prepared PCM WAV also has a configurable file-size cap (default 512 MiB);
+reaching it removes the partial output and fails closed. Its schema 1.2 sidecar
+records the measured output size and configured cap. The ASR provider remains
+unqualified. Each manifest binds the six occupied
 slots to a content-specific approval reference, source-record digest and map
 selection digest; the upstream provider must establish that reference's origin.
 

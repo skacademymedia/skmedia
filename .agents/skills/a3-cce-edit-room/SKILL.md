@@ -40,9 +40,11 @@ those current contracts and access paths are verified.
    not establish spoken-word completeness. Align recognized word times against the
    exact approved Audio Doc. Preserve its spelling and punctuation; fail closed
    on transcription mismatch, timing overlap, missing words or unclear speech.
-   The local validator consumes per-word timestamps from a separately qualified
-   ASR/aligner; the current candidate does not include Tamil-capable ASR or
-   forced alignment. Do not substitute guessed timestamps.
+   Keep the prepared PCM output below its configured file cap; a cap hit removes
+   the partial temporary WAV and stops the run. The schema 1.2 sidecar records
+   the output size and cap. The local validator consumes per-word timestamps from
+   a separately qualified ASR/aligner; the current candidate does not include
+   Tamil-capable ASR or forced alignment. Do not substitute guessed timestamps.
 5. Prepare the shared audio without changing the source, and build four
    digest-bound manifests. Worker admission probes each source video and the
    shared narration with bounded `ffprobe`, checks declared trim/duration values

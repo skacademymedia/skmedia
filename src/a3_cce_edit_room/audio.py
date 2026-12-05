@@ -55,6 +55,8 @@ class AudioPreparationReport:
     output_path: str
     source_sha256: str
     output_sha256: str
+    output_size_bytes: int
+    output_max_bytes: int
     source_duration_seconds: float
     output_duration_seconds: float
     expected_output_duration_seconds: float
@@ -88,11 +90,13 @@ class AudioPreparationReport:
             }
 
         return {
-            "schema_version": "1.1",
+            "schema_version": "1.2",
             "source_path": self.source_path,
             "output_path": self.output_path,
             "source_sha256": self.source_sha256,
             "output_sha256": self.output_sha256,
+            "output_size_bytes": self.output_size_bytes,
+            "output_max_bytes": self.output_max_bytes,
             "source_duration_seconds": self.source_duration_seconds,
             "output_duration_seconds": self.output_duration_seconds,
             "expected_output_duration_seconds": self.expected_output_duration_seconds,
@@ -424,6 +428,7 @@ def prepare_audio(
     target_peak_dbfs: float = -1.5,
     maximum_gain_db: float = 12.0,
     timeout_seconds: float = 600.0,
+    max_output_bytes: int = 536_870_912,
 ) -> AudioPreparationReport:
     """Prepare an immutable source as PCM WAV and write an audit sidecar.
 
@@ -453,6 +458,8 @@ def prepare_audio(
         raise AudioPreparationError("target_peak_dbfs must be between -12 dBFS and -0.5 dBFS")
     if maximum_gain_db < 0 or timeout_seconds <= 0:
         raise AudioPreparationError("gain cap and timeout must be non-negative/positive")
+    if type(max_output_bytes) is not int or not 1_048_576 <= max_output_bytes <= 8_589_934_592:
+        raise AudioPreparationError("max_output_bytes must be between 1 MiB and 8 GiB")
 
     ffmpeg, ffprobe = _require_tools()
     source_hash_before = _sha256(source)
@@ -527,10 +534,18 @@ def prepare_audio(
                 "pcm_s24le",
                 "-threads",
                 "1",
+                "-fs",
+                str(max_output_bytes),
                 str(temporary_output),
             ],
             timeout=timeout_seconds,
         )
+        try:
+            output_size_bytes = temporary_output.stat().st_size
+        except OSError as exc:
+            raise AudioPreparationError("prepared audio output is missing or unreadable") from exc
+        if output_size_bytes >= max_output_bytes:
+            raise AudioPreparationError("prepared audio reached its configured output byte cap")
         output_metadata, output_duration = _probe(ffprobe, temporary_output, timeout=timeout_seconds)
         if output_metadata["channels"] != metadata["channels"]:
             raise AudioPreparationError("channel count changed during processing")
@@ -561,6 +576,8 @@ def prepare_audio(
             output_path=str(destination),
             source_sha256=source_hash_before,
             output_sha256=_sha256(temporary_output),
+            output_size_bytes=output_size_bytes,
+            output_max_bytes=max_output_bytes,
             source_duration_seconds=source_duration,
             output_duration_seconds=output_duration,
             expected_output_duration_seconds=expected_duration,
