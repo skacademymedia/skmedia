@@ -56,3 +56,17 @@ The independent reviewer reports no further fixable local defect in the reviewed
 | Queen `/root` | Added `max_output_bytes` with default 512 MiB, FFmpeg `-fs`, schema 1.2 measured output metadata, and controller validation. Root venv suite passed **119/119 in 27.116s**, local hardened Docker suite passed **119/119 in 20.372s**, final API smoke returned 200/401/200, and code commits `aeba5ff5a281a6583c1bd5d2b57dc75cd4abf7c0` / `6ce8c12b8871cbb57a7e5b4f671f3feb8d5e8354` were pushed and read back. | Does not self-certify ER08 or production acceptance; the output cap does not replace host quotas and provider authority remains an external gate. |
 
 The independent reviewer found and verified the correction to the only new local defect in this audio-cap delta. Earlier findings, timeouts, and local resource guard limitations remain as recorded above.
+
+## V1.4 continuation dispatches and integrated status
+
+Mission: `A3-CCE-ER-V1.4`. The System Owner authorized the V1.2 deployment plan, subject to current target, capacity, preservation and security gates. Each row below records an actual collaboration worker; no role-only Bee is counted as a dispatched worker.
+
+| Worker identity | ER assignment / accepted contribution | Final scope limit |
+|---|---|---|
+| `/root/calendar_validator` | ER09; read the complete Bees Orchestration Standard V1.2 and implemented the authenticated, read-only Owner dashboard plus aggregate summary endpoint and focused tests. | No deployed HTTPS endpoint, hosted recurring schedule, or live service. |
+| `/root/manifest_renderer` | ER10; read the complete ButterBee Integration Standard V1.0 and completed the assigned integration review. | No live Google/Posting Engine integration or registry write. |
+| `/root/source_audit` | ER11; read the complete Butterfly Information Intelligence Standard V1.0 and independently audited factual claims and the Google authentication owner guide; confirmed corrections to ADC/source_config_version phrasing and no remaining factual issue in that review. | No Google Console session, credential creation, API call, or live schema read. |
+| `/root/independent_review` | ER12; read the complete Harness Engineering Standard V1.2 and independently reviewed dashboard/API summaries, authentication separation, and regressions. Found state-reporting/redaction defects; Queen corrected them. Focused API suite passed 18/18. Reviewed the batch/stage redaction delta and found no defect; noted and prompted consideration of unknown job-state coverage. Queen added that regression and reran the hardened full suite, which passed 123/123. | The final job-state test-only delta was not independently rerun. No VPS, domain/TLS, approved client demo, real media, live registries, hosted schedule or production effect was reviewed. |
+| Queen `/root` | ER01/ER02/ER13; read the V1.4 prompt, Global VPS Handoff and deployment plan; reconciled blockers; integrated the dashboard changes; prepared Cloud onboarding draft revision 9, Compose template, skill, credential guide, runbook, evidence and local qualification. | Does not self-certify the independent review or operational mission acceptance. No external production effects occurred. |
+
+All V1.4 workers have completed. Collaboration metadata did not expose model identity, per-agent tool inventory, active-turn count or compute quotas; these are unknown. No worker used the historical Windows private key, VPS, Google, paid services, or production credentials.

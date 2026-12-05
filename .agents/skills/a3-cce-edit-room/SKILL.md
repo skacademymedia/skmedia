@@ -5,6 +5,10 @@ description: Safely prepare and render approved CCE short-form videos through th
 
 # A3 CCE Edit Room
 
+This skill was updated for mission V1.4 on 2026-12-06 Asia/Kolkata. Read the
+V1.4 deployment and dependency-resolution report and current checkpoint before
+any continued work.
+
 Use this skill only with the approved source registries, a qualified hosted
 controller identity, and the dedicated Edit Room worker. The checkout contains
 local adapters but no qualified live registry schema, Drive identity, worker
@@ -29,7 +33,9 @@ those current contracts and access paths are verified.
 
 ## Safe procedure
 
-1. Read `MISSION_CHECKPOINT.md` and the implementation/acceptance report.
+1. Read `MISSION_CHECKPOINT.md`,
+   `A3_CCE_EDIT_ROOM_VPS_DEPLOYMENT_AND_DEPENDENCY_RESOLUTION_REPORT_V1.4.md`,
+   and `evidence/blockers.md`.
 2. Reconcile all prior job receipts and uncertain upload, registry or render
    effects before retrying anything. Preserve the original admitted run date.
 3. Verify the exact source registry headers, content/style identities, all 24
@@ -65,6 +71,28 @@ those current contracts and access paths are verified.
    missing business metadata, uncertain side effect, or failed acceptance.
 
 ## Worker API
+
+The intended dedicated service URL is `https://ffmpeg.skartsacademy.com`.
+Visiting the service root `/` opens the authenticated Owner dashboard. The
+`/dashboard` page and `/v1/dashboard-summary` JSON endpoint use separate HTTP
+Basic credentials configured by `EDIT_ROOM_DASHBOARD_USER` and
+`EDIT_ROOM_DASHBOARD_PASSWORD`; they must not match the worker Bearer token.
+Basic auth is acceptable only through the verified HTTPS reverse proxy. The
+worker API itself remains plain HTTP on the loopback side of that proxy.
+
+The dashboard is read-only. It reports aggregate persisted batch/job/stage
+states, style-only job progress and successful final-render receipts. Audio and
+caption stages are not separately tracked by the worker; they must display as
+unverified. The hosted scheduler, Drive delivery, and Posting Engine writes are
+disabled/unverified until their real integration is qualified. Do not present a
+synthetic fixture or local receipt as production success.
+
+The Cloud worker client uses `EDIT_ROOM_WORKER_URL` and the secret
+`EDIT_ROOM_WORKER_TOKEN`; the VPS worker expects the matching value as
+`EDIT_ROOM_API_TOKEN`. Cloud draft revision 9 is saved but unpublished. Until
+the Owner publishes it and supplies the secure token binding, do not claim Cloud
+to VPS reachability. The original Windows SSH key must not be copied into the
+Cloud environment.
 
 The current local implementation is not a qualified VPS. The VPS URL, TLS
 identity, authentication binding and hosted controller are not qualified. Do

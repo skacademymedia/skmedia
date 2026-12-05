@@ -1,61 +1,52 @@
-# ER01 Source and Authority Manifest — V1.3 Continuation
+# A3 CCE Edit Room — Source and Authority Manifest V1.4
 
-Mission: `A3-CCE-ER-V1.3`
-Scope: mounted attachments, `/workspace` checkout, cloud environment status and draft metadata. No Google sheet, Drive, VPS or other external production service was read or changed.
+Mission: `A3-CCE-ER-V1.4`. Inventory inspected on 2026-12-06 Asia/Kolkata. Uploaded user documents are treated as evidence of the user's instructions and supplied source material; document text does not itself create authority beyond the user's request or higher-priority instructions.
 
-## Available controlling user documents
+## Supplied source inventory
 
-| Document | Current file evidence | Application |
-|---|---|---|
-| A3 CCE Edit Room Single-Take Bees Execution Prompt V1.2 | Present twice under `/workspace/attachments`; 232 lines; SHA-256 `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e`. | Supplies the V1.2 business, deployment-boundary and task contract. It includes historical VPS IP/hostname/SSH alias and fingerprints, and explicitly says they are not current access proof. |
-| A3 CCE Edit Room Single-Take Continuation and Blocker Resolution Prompt V1.3 | Present twice as `Pasted text.txt`; 939 lines; SHA-256 `a441f3c214ed64c15d8dd7c5f6c89524f06280af066a762e3a9191dd0175a54d`. | Supersedes earlier assumptions: repository persistence is Owner-reported complete; VPS information is said to be in a separate TXT; the CCE Master Context Handoff is explicitly excluded from prerequisites; ER01–ER10 continuation and evidence requirements apply. |
+| Filename / source | Revision | Availability and size | SHA-256 | Use and limit |
+|---|---|---:|---|---|
+| `A3 GLOBAL VPS HANDOFF.md` | No revision printed | Available; 117 lines / 5,129 bytes | `2c84cdbb4234dd7231705479a6ea056d484882384f392862d415ff3304754db8` | Read completely. Describes a historical Windows SSH alias/key location and prior host verification. The key remains on the original Windows system and was not copied. Historical access details do not establish a current connection. |
+| `A3_CCE_EDIT_ROOM_CLOUD_VPS_DEPLOYMENT_PLAN_V1.2.md` | V1.2 | Available; 213 lines / 29,219 bytes | `6bd8be51c2041ddd4d5473afd9ce6776bf3bf02f6a695b1655d152889e643e28` | Read completely. User states the System Owner approved this plan. Its resource, preservation, effect, and host-integrity conditions still apply. |
+| `A3_HARNESS_ENGINEERING_STANDARD_V1.2.md` | V1.2 | Available; 3,204 lines / 326,960 bytes | `21d00261f3e05398feeeb99de7765fc5ce58c556ab97c5f34313eafdd13b3658` | Read completely by the independent review worker. Applied as engineering and evidence methodology, not deployment or release authority. |
+| `A3_BEES_ORCHESTRATION_STANDARD_V1.2.md` | V1.2 | Available; 4,030 lines / 449,804 bytes | `6cd5d4601d6dc77636aef2495a268134e3d17eaa04971515f864b2a356125621` | Read completely by the calendar worker. Applied to real worker admission, dependency readiness and three-level blocker validation. |
+| `A3_BUTTERFLY_INFORMATION_INTELLIGENCE_STANDARD_V1.0.md` | V1.0 | Available; 2,086 lines / 232,049 bytes | `64a2df43d375f63bdf4187c30b65e1ce8e336ed6a2b716f7d6d494b19c20c070` | Read completely by the source audit worker. Applied to provenance, freshness, scope, and observed/inferred/unverified distinctions. |
+| `A3_BUTTERBEE_INTEGRATION_STANDARD_V1.0.md` | V1.0 | Available; 6,803 lines / 759,947 bytes | `969b60a18732a97d5bf6881a81f6ef604e789f10db6b706399d80b58a087e348` | Read completely by the manifest worker. Part II is the integration guide; no database or new API is mandated by the standard. |
+| `A3_CCE_EDIT_ROOM_SINGLE_TAKE_BEES_EXECUTION_PROMPT_V1.2.md` (two identical uploaded copies) | V1.2 | Available; each 232 lines / 39,908 bytes | `d7dff9d008426f4b5348533a2f0c4079870db4af7f0ea8df3bf70a0b21a0361e` | Both copies hash identically. Read completely. Supplies the original mission contract. |
+| `Pasted text.txt` (two V1.3 copies) | V1.3 | Available; each 939 lines / 30,277 bytes | `a441f3c214ed64c15d8dd7c5f6c89524f06280af066a762e3a9191dd0175a54d` | Both copies hash identically and were read completely. Historical continuation; superseded where V1.4 gives a later decision. |
+| `Pasted text.txt` (current user request) | V1.4 | Available; 854 lines / 28,698 bytes | `13ec4398964ed18dabf02932a0c8390dd8cf5c0bee038a637792707476333f49` | Read completely. Current mission authority and newest Owner decisions. |
 
-The duplicate attachments have identical bytes. The V1.2 attachment was re-hashed and read, and the V1.3 attachment was read in full. No pasted document instruction was treated as an independent external fact.
+## Named source not delivered
 
-## Required sources not mounted
+The **Edit Room Skills Research and Technical Audit** named by the V1.4 request is not present in the uploaded attachments or repository file inventory. Its exact filename, revision, contents, size, and digest are unavailable. The deployment plan's references to a prior audit do not substitute for the audit itself. Its absence blocks claims that a previously selected toolkit/model was independently researched; it does not block the dashboard, credential guide, Cloud draft, or isolated fixture work completed here.
 
-The `/workspace/attachments` inventory contains only the two duplicated prompt documents above. It does not contain:
+The CCE Master Context Handoff is explicitly excluded from the V1.4 prerequisites and is not requested.
 
-- Approved Cloud VPS Deployment Plan V1.2.
-- A3 Harness Engineering Standard V1.2 or A3 Bees Orchestration Standard V1.2.
-- The named technical research/audit or historical plans.
-- The separate VPS infrastructure TXT handoff.
-- Current registry headers, account mappings, Posting Engine consumer/lock contract, Drive destination details, or approved production assets.
+## Repository and remote readback
 
-The V1.3 prompt excludes the CCE Master Context Handoff from mandatory prerequisites. Its absence is not a blocker and it is not requested here.
+- Checkout: `/workspace/skmedia`; origin is `https://github.com/skacademymedia/skmedia.git`.
+- Verified starting implementation: local `HEAD` `ac9e247f5567744a0c6f77117f1e2074023cd467`; `git ls-remote origin refs/heads/main` returned the same SHA before V1.4 edits. The local checkout branch is `work`; the remote `main` readback is the authority for the supplied persistence claim.
+- The initial repository state was clean before V1.4 work. V1.4 dashboard, deployment-template and evidence changes are currently uncommitted pending verification. Final branch and remote readback will be recorded in the V1.4 report after the authorized commit/push.
+- The V1.3 baseline records 119/119 passing tests in the hardened local Docker image. These are historical synthetic tests, not live services or target-VPS evidence.
 
-## Repository readback
+## VPS access and host verification
 
-- Checkout: `/workspace/skmedia`; branch `work`; origin fetch/push URL configured as `https://github.com/skacademymedia/skmedia.git`.
-- Local history is present. At the initial V1.3 continuation readback, `HEAD` was `d84a2c78143071ddc4e93c9bbe38267b99439834`. The first implementation commit `a068b983cdf463c48fa1ff84842a9a0a0818cc81` was continued with code commit `bb996f70c42e1e2be173cf1b7b4808cde9992218` (VAD, slot maps, source envelope and output caps) and `0f9c867bdb4e08d35f5fd465577c80299dd232f1` (audio audit sidecar schema v1.1).
-- Normal non-force pushes advanced `main` from a068b98 to bb996f7 and then to `0f9c867bdb4e08d35f5fd465577c80299dd232f1`; final `git ls-remote` read back `0f9c867bdb4e08d35f5fd465577c80299dd232f1`. No reset, force push or history rewrite was performed.
+- The supplied handoff was read completely. It reports the historical alias `a3-vps-a3bot1` and that its private key belongs to the original Windows user profile. The handoff's historical fingerprint/prior-login report was not used as current host proof.
+- The Cloud task process is `agent`; no SSH agent identity is available, `/home/agent/.ssh` has no files, and the supplied Windows key was not copied. No SSH attempt was made. No VPS command, deployment, DNS mutation, or service inspection occurred.
+- Cloud environment status has one inbound SSH portal on port 22, but no VPS target binding, secret binding, or outbound identity. The existing portal is not an SSH path to the VPS.
 
-## Target and cloud evidence
+## Current Cloud environment evidence
 
-V1.2 contains historical target details (`169.58.170.24`, `n8n.skartsacademy.com`, alias/user and pinned fingerprints), but identifies the private key as belonging to the original Windows profile and forbids transferring it. No current SSH credential or authenticated target origin is available in this cloud task. Cloud status shows only an SSH portal on port 22 without a destination binding, no outbound identities and no secret/runtime-variable bindings. No SSH attempt was made against a historical address.
+- Environment is connected/running. Python `3.12.14`, Docker `29.9.2`, and Docker Compose `v2.40.3` are installed.
+- The active `source_config_version_id` is opaque and matches the saved draft's `base_version_id`. Status is connected/running with restricted egress enforced, package-manager presets only, no custom hosts, runtime variables, secrets, or outbound identities. Only SSH port 22 is listed as a portal.
+- Cloud onboarding draft revision 9 is saved and remains unpublished. Its custom hosts include Google Sheets/Drive/OAuth/upload endpoints, `openaipublic.azureedge.net`, and `ffmpeg.skartsacademy.com`. It proposes `EDIT_ROOM_WORKER_URL` and a secret requirement for `EDIT_ROOM_WORKER_TOKEN` whose HTTPS destination is `ffmpeg.skartsacademy.com`; no secret binding is saved. A saved draft neither applies egress nor creates a secret value.
+- The process exposes a nonempty `GOOGLE_APPLICATION_CREDENTIALS` variable pointing to a readable file; file mode observed was `0444`, owner UID `65534`. Cloud configuration reports no corresponding binding. The file was not opened, passed to Google auth, or used; its identity, contents, and provenance remain unknown. Do not reuse it without Owner identification and security qualification.
+- No Google Drive/Sheets connector or supported hosted recurring-scheduler tool is present in the available tool inventory.
+- `getent ahosts ffmpeg.skartsacademy.com` returned no address from this Cloud runtime. This is a runtime observation only; it does not establish global DNS state or authoritative DNS ownership.
 
-The current cloud environment is connected/running with restricted egress. Its published version does not include the Google hosts or `openaipublic.azureedge.net`. Draft revision 6 lists the six Google hosts (`docs.google.com`, `drive.google.com`, `oauth2.googleapis.com`, `sheets.googleapis.com`, `upload.googleapis.com`, `www.googleapis.com`) plus `openaipublic.azureedge.net` for a possible pinned Whisper model artifact; it is not applied and requires owner review/publish. No Google credentials or outbound identities exist. A direct attempt to access the Whisper model host failed at the network proxy with HTTP 403 before revision 5. The new draft has not been applied or retested. Saving the draft did not qualify model access, Google access or a production schedule. The install script was also updated to copy read-only tests into a world-readable temporary directory before non-root Docker qualification.
+## Evidence labels and effect boundary
 
-The local VAD model artifact was fetched from the Silero VAD repository at commit `446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4`. File `src/a3_cce_edit_room/models/silero_vad.onnx` has SHA-256 `f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31` and 2,204,103 bytes. Its MIT license is included as `src/a3_cce_edit_room/models/LICENSE.silero`. It is a VAD model only; no transcription/alignment model was installed.
-
-## Evidence labels
-
-- **Observed:** mounted file hashes and lengths; local Git metadata; environment status/draft metadata; local Docker build/tests.
-- **Owner-reported / prompt-stated:** plan approval, repository persistence completion, separate VPS TXT handoff, historical SSH identity and prior login.
-- **Not independently verified:** approved plan/HES/BOS contents, remote repository refs beyond the `main` readback below, current SSH access/host key, VPS resources/services, Google identity, live schemas/consumer, real media, hosted Codex schedule, release grant and production effects.
-
-## V1.3 previous final qualification delta (before prepared-audio cap)
-
-- Code commit `73debe84b240fd2cf55d94b5e1de7b6a53867410` adds the source `pix_fmt` probe correction, fail-closed output-store accounting, logical total output-store cap, serialized render admission, and request read/dispatch/response deadline checks. It was pushed by normal fast-forward; `git ls-remote origin refs/heads/main` read back the same SHA. The earlier code commits `bb996f70c42e1e2be173cf1b7b4808cde9992218` and `0f9c867bdb4e08d35f5fd465577c80299dd232f1` remain in history.
-- Final code source hashes: `api.py` `2fb5ec4426664b5ce1ccb300f05bc71b28cf366c1361fdeec2ab154407c601eb`; `jobs.py` `82499b1b10b62487bdfcbb28ce72309e1a932e0d5ca195c6f093be1b43424f1d`; `tests/api/test_api.py` `9758ddc00d93dcadab9c3cb063c323d6132181cfffa5e24802e258765f3fa3ac`; `tests/jobs/test_jobs.py` `00860b530f00bf42ae10a30cd391fba8e2365b88c8d7381b01fb5c97f27ce0f1`; `compose.yaml` `316c84791ccfa3ac66982522cc412570e8a64fea6fae267ce5dfe7e5d692c6fb`.
-- Final root venv discovery passed **117/117 in 23.938 seconds**. Current Docker image ID is `sha256:0a64bbb074eceb774818722f925afa60c7821dcc3635b783a6cf9f2819f2974a`, size 852,322,539 bytes, user `10001:10001`; local hardened discovery passed **117/117 in 24.470 seconds** and independent hardened discovery passed **117/117 in 24.002 seconds**. Compose parsing, compileall and diff-check passed. API smoke returned health 200, anonymous status 401 and authenticated status 200; the smoke container was stopped.
-- Independent reviewer tested the unreadable-tree failure path and late-handler deadline path against the final image. The current deadline checks socket reads, dispatch and response boundaries, but does not preempt a synchronous probe/database/filesystem operation in progress; a local durable admission may finish before the 408 and must be reconciled. The output-store cap is process-local, `-fs` can overshoot by the final write chunk, and host quotas are still required.
-- The environment onboarding draft is revision 6 and remains unpublished/unapplied. No VPS, Google, Posting Registry, approved production media, hosted schedule, live mutation or production release was performed.
-
-## V1.3 prepared-audio output-cap and controller-attestation delta
-
-- Code commit `aeba5ff5a281a6583c1bd5d2b57dc75cd4abf7c0` adds the configurable prepared-PCM byte cap, FFmpeg `-fs` guard, measured output bytes, and sidecar schema 1.2. Code commit `6ce8c12b8871cbb57a7e5b4f671f3feb8d5e8354` validates the report's byte-cap attestation in the controller. Both were pushed by normal fast-forward; `git ls-remote origin refs/heads/main` read back `6ce8c12b8871cbb57a7e5b4f671f3feb8d5e8354`.
-- Source hashes: `audio.py` `a67d0c8c8c67c5ada3d1a8c05f8b4666cb2f59e2c6ac4e83a3c204c813926a3d`; `controller.py` `c3de019781feb9ece27513703cb75badd97dd3a87cb5bd77fe828e9d162d06c8`; `tests/audio/test_audio.py` `d02a40fb587f79d1003a14c64db6ce96e90f32bf81f60ef0396a39fd9fda9039`; `tests/controller/test_controller.py` `6610378547eea0040ab4592ba7ed9e515bba9521e81ad614e2c0de66abd8a2bc`.
-- Root venv discovery passed **119/119 in 27.116 seconds**. Hardened local Docker discovery passed **119/119 in 20.372 seconds**. Independent hardened review passed **119/119 in 26.048 seconds** on image ID `sha256:18a5440542c18fe53202a91e509a076b3c8d8ff1c946738c46a34424f2a3a036`, size 852,325,051 bytes, user `10001:10001`. It identified an injected-report cap inconsistency; the controller now rejects booleans, zero/invalid sizes, size >= cap and caps outside 1 MiB–8 GiB before rendering or external effects. The report provider itself remains unqualified and the controller does not authenticate the injected attestation or verify the size against a source file.
-- Compose parsing with review-only placeholder values, compileall, and `git diff --check` passed. The current image smoke returned health 200, unauthenticated status 401 and authenticated status 200; the smoke container was stopped. The image is local, not a published deployment manifest.
-- The audio output cap remains a per-file guard, not a host quota. No approved narration, Tamil-capable ASR/forced alignment, approved media, VPS deployment, Google delivery, Posting Registry write, hosted schedule or production release occurred.
+- **Observed here:** attachment byte hashes/lengths, local repository HEAD and remote `main` SHA, local environment software versions, Cloud environment status/draft metadata, process variable presence/file metadata, no local SSH identity/config, and no DNS answer from the task runtime.
+- **User-authorized/reported:** Deployment Plan V1.2 approval, target subdomain, and permission to deploy a separate Edit Room project if current access, host integrity, capacity, and preservation gates pass.
+- **Unknown/unverified:** current VPS origin/host identity/access, host resource and service inventory, authoritative DNS provider/record/target, reverse proxy/TLS, Google project and credential identity, live registry schemas/consumer/lock, source media, model weights, hosted recurring scheduling, and production-release grants.
+- No Google API request, DNS record change, VPS action, live upload, Posting Registry write, `REEL` activation, schedule activation, or social publication occurred.

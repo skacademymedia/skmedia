@@ -7,6 +7,8 @@ configured. Deploy behind an authorized TLS proxy; the built-in server is HTTP.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import hashlib
 import json
@@ -24,6 +26,7 @@ from typing import Any
 import urllib.parse
 
 from .calendar import IST
+from .dashboard import build_dashboard_summary, render_dashboard_html
 
 
 MAX_BODY = 1_048_576
@@ -159,10 +162,75 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _html(self, status: int, body: bytes) -> None:
+        self._set_read_deadline_timeout()
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Vary", "Authorization")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; "
+                         "frame-ancestors 'none'; form-action 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
     def _authorized(self) -> bool:
         expected = os.environ.get("EDIT_ROOM_API_TOKEN", "")
         supplied = self.headers.get("Authorization", "")
         return bool(expected) and hmac.compare_digest(supplied, f"Bearer {expected}")
+
+    @staticmethod
+    def _dashboard_auth_configured() -> bool:
+        username = os.environ.get("EDIT_ROOM_DASHBOARD_USER", "")
+        password = os.environ.get("EDIT_ROOM_DASHBOARD_PASSWORD", "")
+        worker_token = os.environ.get("EDIT_ROOM_API_TOKEN", "")
+        if not username or not password:
+            return False
+        return not hmac.compare_digest(
+            password.encode("utf-8", errors="surrogatepass"),
+            worker_token.encode("utf-8", errors="surrogatepass"),
+        )
+
+    def _dashboard_authorized(self) -> bool:
+        expected_user = os.environ.get("EDIT_ROOM_DASHBOARD_USER", "")
+        expected_password = os.environ.get("EDIT_ROOM_DASHBOARD_PASSWORD", "")
+        if not self._dashboard_auth_configured():
+            return False
+        authorization = self.headers.get("Authorization", "")
+        if len(authorization) > 4096:
+            return False
+        scheme, separator, encoded = authorization.partition(" ")
+        if not separator or scheme.lower() != "basic" or not encoded:
+            return False
+        try:
+            decoded = base64.b64decode(encoded, validate=True).decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            return False
+        supplied_user, separator, supplied_password = decoded.partition(":")
+        if not separator:
+            return False
+        try:
+            user_match = hmac.compare_digest(supplied_user.encode("utf-8"),
+                                             expected_user.encode("utf-8"))
+            password_match = hmac.compare_digest(supplied_password.encode("utf-8"),
+                                                  expected_password.encode("utf-8"))
+        except UnicodeEncodeError:
+            return False
+        return bool(user_match & password_match)
+
+    def _dashboard_unauthorized(self) -> None:
+        body = b'{"error":"unauthorized"}'
+        self._set_read_deadline_timeout()
+        self.send_response(401)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Vary", "Authorization")
+        self.send_header("WWW-Authenticate", 'Basic realm="Edit Room Dashboard", charset="UTF-8"')
+        self.end_headers()
+        self.wfile.write(body)
 
     def _body_object(self) -> dict[str, Any] | None:
         try:
@@ -205,6 +273,19 @@ class Handler(BaseHTTPRequestHandler):
         self._set_read_deadline_timeout()
         if self.path == "/health":
             self._json(200, {"ok": True, "service": "a3-cce-edit-room", "mode": "worker"})
+            return
+        if self.path in {"/", "/dashboard", "/v1/dashboard-summary"}:
+            if not self._dashboard_auth_configured():
+                self._json(503, {"error": "dashboard_auth_not_configured"})
+                return
+            if not self._dashboard_authorized():
+                self._dashboard_unauthorized()
+                return
+            summary = build_dashboard_summary(self._job_runner())
+            if self.path == "/v1/dashboard-summary":
+                self._json(200, summary)
+            else:
+                self._html(200, render_dashboard_html(summary))
             return
         if not self._authorized():
             self._json(401, {"error": "unauthorized"})

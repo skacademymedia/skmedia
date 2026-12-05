@@ -99,3 +99,194 @@ This addendum supersedes any earlier statement about the CCE Master Context Hand
 - Earlier ER08 reviews found and helped correct local issues. The latest independent delta review passed **119/119 tests** on image `sha256:18a5440542c18fe53202a91e509a076b3c8d8ff1c946738c46a34424f2a3a036`, found an injected prepared-audio cap-attestation gap, and verified the strict controller validation and regression. Its verdict remains `INCOMPLETE — NOT ACCEPTED`; see `independent_review_v1.3.md`.
 - Docker Compose is local-parse qualified; the non-root image was built and smoke-tested locally. No target VPS or production outcome is claimed.
 - The cloud egress draft was preserved; it has not been published or credentialed.
+
+## V1.4 continuation — current three-level validation (2026-12-06 Asia/Kolkata)
+
+The latest user prompt authorizes a dedicated VPS deployment and binding the
+supplied subdomain, conditional on verified current access, host identity,
+capacity, preservation of existing services, and security. It does not remove
+production-effect gates. The V1.2 Deployment Plan, Harness/Bees V1.2 standards,
+Butterfly V1.0, ButterBee V1.0, and the separate handoff are now present and
+read. The specific Edit Room Skills Research and Technical Audit is still
+unavailable. The CCE Master Context Handoff remains excluded.
+
+### B14-01 — Current authorized VPS access and host preflight
+
+1. **Worker evidence:** The handoff was read. It reports historical SSH alias
+   `a3-vps-a3bot1`, prior login and host fingerprint, with the private key kept
+   on the original Windows user profile. The current task process has no SSH
+   agent identity, no files in `/home/agent/.ssh`, no target binding in Cloud
+   status, and only the Cloud machine's inbound SSH portal 22. The Windows key
+   was not copied. No VPS SSH connection or command was attempted.
+2. **Coordinator challenge:** Current identity and strict host-key validation
+   are required before inspecting Docker, existing A3 services, resources,
+   quotas, reverse proxy, certificates, or changing the host. A historical
+   fingerprint/prior-login claim cannot establish today's endpoint or current
+   authorization. No keyless route or owner-approved new deployment identity
+   is available in this task.
+3. **Queen disposition:** Blocks target preflight, Docker deployment, quota
+   enforcement, rollback qualification, VPS-side credential setup, and
+   target-service acceptance only. Continue repository/dashboard/guide work.
+   Remaining external prerequisite: an Owner-authorized executor with the
+   current intended host identity and least-privilege access, or an
+   Owner-mediated deployment session. Do not transfer the Windows private key.
+
+### B14-02 — DNS, reverse proxy and HTTPS for the supplied domain
+
+1. **Worker evidence:** `getent ahosts ffmpeg.skartsacademy.com` returned no
+   address from this Cloud runtime. No authoritative DNS service is connected;
+   the current record/provider/destination, VPS proxy, certificate manager and
+   TLS certificate are unknown.
+2. **Coordinator challenge:** A DNS answer from another resolver would still
+   need to be bound to the verified VPS or approved proxy. The address and
+   certificate cannot be invented or written without target verification.
+3. **Queen disposition:** Blocks DNS changes, HTTPS route/certificate
+   qualification, cloud-to-worker health checks and a live domain acceptance
+   claim only. The requested hostname and local authenticated dashboard/API
+   are prepared. Once VPS access is verified, inspect authoritative DNS and
+   existing ingress first; only then provide any precise Owner DNS action.
+
+### B14-03 — Missing Edit Room technical research audit
+
+1. **Worker evidence:** The V1.4 attachment inventory contains the approved
+   deployment plan, Harness/Bees standards, two integration/information
+   standards, V1.2/V1.3 prompts, V1.4 request, and Global VPS Handoff. No file
+   named or describing the requested **Edit Room Skills Research and
+   Technical Audit** exists in the uploaded attachments or repository.
+2. **Coordinator challenge:** The plan references earlier model/tool research.
+   Without the audit, the previous candidate-selection rationale, versions,
+   benchmark and license evidence cannot be independently relied on.
+3. **Queen disposition:** Blocks claims of inheriting a verified ASR/alignment
+   candidate and narrows model-selection evidence; it does not block the
+   dashboard, Docker template, Cloud draft, credential guide or deterministic
+   fixture work. Do not repeatedly request files already supplied. The
+   remaining action is to provide that exact audit if it still governs model
+   selection, or allow a fresh scoped candidate review after authorized model
+   artifact access is available.
+
+### B14-04 — Tamil-capable speech recognition and word alignment
+
+1. **Worker evidence:** The current code has Silero VAD, exact approved-text
+   validation, SRT/ASS rendering, and a controller input for word timings; it
+   does not run ASR or forced alignment. No licensed Tamil/multilingual model
+   artifact or approved speech fixture is present. `openaipublic.azureedge.net`
+   exists only in the unpublished restricted Cloud draft; current Cloud status
+   reports no custom model hosts in the enforced policy.
+2. **Coordinator challenge:** VAD does not recognize words or prove speech
+   completeness. Guessed timestamps are forbidden. Model choice must be
+   licensed, pinned, and benchmarked against Tamil/mixed speech under the real
+   CPU/RAM envelope. The model cannot be downloaded from the active policy;
+   bypassing the proxy is prohibited.
+3. **Queen disposition:** Blocks completion/qualification of the ASR and
+   forced-alignment path and real narration/caption acceptance only. Preserve
+   the existing VAD and exact-text safeguards. The Cloud policy must first be
+   reviewed/published or the Owner must supply an approved model artifact; the
+   approved narration and Audio Doc are separately needed for production
+   acceptance.
+
+### B14-05 — Google credential provenance, live registries and Drive ownership
+
+1. **Worker evidence:** Cloud status has no Google secret binding or outbound
+   identity and there is no Google connector. The current controller receives
+   Google adapters directly; the worker API has no Google-operation routes.
+   The process contains a
+   nonempty `GOOGLE_APPLICATION_CREDENTIALS` variable pointing at a readable
+   file with mode `0444`, owner UID `65534`; the file was not opened or used,
+   and its principal, purpose and provenance are unknown. The current Cloud
+   process does not establish a VPS credential. No Google API request or live
+   registry read occurred. No current headers, output Shared Drive, My Drive
+   owner, lock/consumer contract, or approved source-download path is known.
+2. **Coordinator challenge:** User identities and resource-level access must
+   be verified against the named Sheets/Drive resources. A present variable or
+   readable file is not an authorized credential. A service account cannot
+   own files in personal My Drive; Drive upload behavior needs an approved
+   Shared Drive or an Owner-selected OAuth user design. Live Posting Engine
+   writes require the exact current schema, non-triggering staging state and
+   shared ownership/lock contract.
+3. **Queen disposition:** The VPS-side authentication guide and secret-free
+   template are complete; current live Google operations remain blocked. Do
+   not use the ambient file. The Owner must select an existing A3 Google Cloud
+   project, identify Shared Drive vs personal My Drive, provision the approved
+   service identity, and grant only the guide's resource-level access. After
+   confirmation, resume read-only header/metadata verification first. Any
+   synthetic/live upload or Posting Registry write requires separate explicit
+   effect authority.
+
+### B14-06 — Cloud draft publication and worker token
+
+1. **Worker evidence:** Onboarding draft revision 9 is saved with restricted
+   Google/model/worker hosts, `EDIT_ROOM_WORKER_URL`, and a secret requirement
+   for `EDIT_ROOM_WORKER_TOKEN` scoped to `ffmpeg.skartsacademy.com`. Cloud
+   active `source_config_version_id` equals the draft's `base_version_id`.
+   Current status has no custom hosts, runtime variable or secret binding.
+   No Cloud-to-worker DNS or HTTPS result exists.
+2. **Coordinator challenge:** A saved draft does not update the current
+   runtime, create a token, or prove that the hostname resolves to the intended
+   VPS. A token only becomes useful after TLS and worker authentication are
+   qualified.
+3. **Queen disposition:** Blocks actual Cloud-to-VPS calls only. The exact
+   draft content is prepared. Owner action: review, save and publish revision
+   9 in environment settings, then securely bind the worker token (matching
+   VPS `EDIT_ROOM_API_TOKEN`). Recheck current status and DNS/HTTPS after
+   publication and host deployment.
+
+### B14-07 — Hosted recurring controller capability
+
+1. **Worker evidence:** The available tool inventory has no recurring hosted
+   Codex scheduler/agent execution tool. No connected Google/Posting Engine
+   plugin provides an alternate authorized scheduler. No schedule was
+   created; no laptop or VPS cron was introduced.
+2. **Coordinator challenge:** The required 10:00 Asia/Kolkata trigger must run
+   in the hosted AI/controller environment, support secure runtime identity,
+   persistent skill/repository access, recurrence and interruption recovery.
+   Manual calls, reminders, and local/server cron do not satisfy that
+   requirement.
+3. **Queen disposition:** Blocks actual daily schedule preparation in the
+   platform and natural scheduled-run acceptance only. The reusable skill,
+   business schedule contract and inactive procedure are prepared. Owner must
+   enable a supported hosted recurring agent feature or provide an authorized
+   platform capability with the required properties; keep all production
+   schedules inactive until release gates pass.
+
+### B14-08 — Approved production media and release effects
+
+1. **Worker evidence:** No approved CONTENT_ID package, four style records,
+   24 mapped clips, narration, Audio Doc, SEO/caption source or exact
+   content-specific maps are present. No production upload, Posting Registry
+   mutation, `REEL`, scheduled execution or social publication occurred.
+2. **Coordinator challenge:** Synthetic tests cannot prove semantic editing,
+   speech preservation, Tamil caption timing, four professional output
+   videos, downstream media links, or 16 live records. The plan keeps
+   publication with the Posting Engine and reserves separate effect gates.
+3. **Queen disposition:** Blocks the real-media pilot and four-video/
+   sixteen-row production outcome only. Preserve the inactive pilot procedure
+   and continue deterministic tests. The Owner/editor must provide the package
+   described in V1.4 §15 and separate release authority before any live
+   external write.
+
+### B14-09 — VPS quota and workload benchmark
+
+1. **Worker evidence:** Local Compose sets 2 CPU / 4 GiB, serial rendering,
+   loopback-only port 8780 and an internal network; the placeholder
+   environment has no measured cap values. No host filesystem quota, resource
+   headroom or render benchmark can be observed without a verified VPS session
+   and approved workload.
+2. **Coordinator challenge:** Application byte guards and FFmpeg `-fs` are
+   not hard host quotas and can overshoot a final chunk. Safe resource limits
+   depend on existing services and the actual media workload.
+3. **Queen disposition:** Blocks safe target deployment and resource
+   acceptance only. Do not invent paths or quota values. The V1.4 runbook and
+   `.env.example` require preflight measurements, host-enforced quotas and
+   benchmarked caps before launch.
+
+### B14-10 — Live Console navigation verification
+
+1. **Worker evidence:** No Google Console connector or verified current page
+   state was available. The Owner guide lists standard Console navigation
+   but labels it unobserved; no sign-in, credential creation, or permission
+   change occurred.
+2. **Coordinator challenge:** V1.4 requires current UI paths before credential
+   creation. Familiar menu labels are not equivalent to observed current UI.
+3. **Queen disposition:** Blocks a claim that Console navigation was live
+   verified and any credential creation by this task. The Owner guide remains
+   a checklist with its UI labels marked for confirmation at execution time.

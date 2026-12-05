@@ -1,6 +1,8 @@
 import hashlib
+import base64
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -30,8 +32,14 @@ class WorkerApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.previous_token = os.environ.get("EDIT_ROOM_API_TOKEN")
+        cls.previous_dashboard_user = os.environ.get("EDIT_ROOM_DASHBOARD_USER")
+        cls.previous_dashboard_password = os.environ.get("EDIT_ROOM_DASHBOARD_PASSWORD")
         os.environ["EDIT_ROOM_API_TOKEN"] = "fixture-token-" + "x" * 40
         cls.token = os.environ["EDIT_ROOM_API_TOKEN"]
+        os.environ["EDIT_ROOM_DASHBOARD_USER"] = "dashboard-fixture-user"
+        os.environ["EDIT_ROOM_DASHBOARD_PASSWORD"] = "dashboard-fixture-password"
+        cls.dashboard_user = os.environ["EDIT_ROOM_DASHBOARD_USER"]
+        cls.dashboard_password = os.environ["EDIT_ROOM_DASHBOARD_PASSWORD"]
         cls.server = BoundedThreadingHTTPServer(("127.0.0.1", 0), Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -46,6 +54,14 @@ class WorkerApiTests(unittest.TestCase):
             os.environ.pop("EDIT_ROOM_API_TOKEN", None)
         else:
             os.environ["EDIT_ROOM_API_TOKEN"] = cls.previous_token
+        if cls.previous_dashboard_user is None:
+            os.environ.pop("EDIT_ROOM_DASHBOARD_USER", None)
+        else:
+            os.environ["EDIT_ROOM_DASHBOARD_USER"] = cls.previous_dashboard_user
+        if cls.previous_dashboard_password is None:
+            os.environ.pop("EDIT_ROOM_DASHBOARD_PASSWORD", None)
+        else:
+            os.environ["EDIT_ROOM_DASHBOARD_PASSWORD"] = cls.previous_dashboard_password
 
     def request(self, path, payload=None, token=None, method=None):
         data = None if payload is None else json.dumps(payload).encode()
@@ -86,6 +102,21 @@ class WorkerApiTests(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             return exc.code, exc.headers, exc.read()
 
+    def raw_request(self, path, *, authorization=None, method="GET"):
+        headers = {} if authorization is None else {"Authorization": authorization}
+        request = urllib.request.Request(self.base + path, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=3) as response:
+                return response.status, response.headers, response.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.headers, exc.read()
+
+    def basic_header(self, username=None, password=None):
+        username = self.dashboard_user if username is None else username
+        password = self.dashboard_password if password is None else password
+        token = base64.b64encode(f"{username}:{password}".encode()).decode()
+        return f"Basic {token}"
+
     def test_health_is_non_sensitive(self):
         status, payload = self.request("/health")
         self.assertEqual(status, 200)
@@ -97,6 +128,260 @@ class WorkerApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertNotIn("render_submission", payload["capabilities"])
         self.assertIn("posting_registry_write", payload["disabled_until_qualified"])
+
+    def test_dashboard_routes_require_separate_basic_credentials(self):
+        for path in ("/", "/dashboard", "/v1/dashboard-summary"):
+            status, headers, body = self.raw_request(path)
+            self.assertEqual(status, 401)
+            self.assertIn("Basic", headers.get("WWW-Authenticate", ""))
+            status, _, _ = self.raw_request(path, authorization=f"Bearer {self.token}")
+            self.assertEqual(status, 401)
+            status, _, _ = self.raw_request(path, authorization=self.basic_header("wrong", "wrong"))
+            self.assertEqual(status, 401)
+            status, headers, body = self.raw_request(path, authorization=self.basic_header())
+            self.assertEqual(status, 200)
+            self.assertIn("no-store", headers.get("Cache-Control", ""))
+            if path != "/v1/dashboard-summary":
+                self.assertIn("text/html", headers.get("Content-Type", ""))
+                page = body.decode()
+                self.assertIn("A3 CCE Edit Room", page)
+                self.assertNotIn("<script", page.lower())
+                self.assertNotIn("https://", page.lower())
+                self.assertNotIn("EDIT_ROOM_DASHBOARD_PASSWORD", page)
+                self.assertIn("audio processing status", page.lower())
+                self.assertIn("caption generation status", page.lower())
+                self.assertIn("upcoming scheduled execution", page.lower())
+                self.assertIn("last successful execution", page.lower())
+                self.assertIn("unconfigured", page.lower())
+                self.assertIn("all retained jobs across dates", page.lower())
+            else:
+                self.assertIn("application/json", headers.get("Content-Type", ""))
+                payload = json.loads(body)
+                self.assertEqual(payload["integrations"]["production_scheduler"]["state"], "disabled")
+                self.assertIsNone(payload["latest_successful_render_at_utc"])
+                self.assertEqual(payload["v14_categories"]["last_successful_execution"]["state"],
+                                 "unconfigured")
+                self.assertEqual(payload["latest_successful_render_state"], "unconfigured")
+        self.assertEqual(self.raw_request("/health")[0], 200)
+
+    def test_dashboard_missing_credentials_or_database_fail_closed_without_leaking_details(self):
+        with patch.dict(os.environ, {"EDIT_ROOM_DASHBOARD_USER": "",
+                                     "EDIT_ROOM_DASHBOARD_PASSWORD": ""}):
+            status, _, body = self.raw_request("/v1/dashboard-summary",
+                                                authorization=self.basic_header())
+        self.assertEqual(status, 503)
+        self.assertEqual(json.loads(body)["error"], "dashboard_auth_not_configured")
+
+        with patch.dict(os.environ, {"EDIT_ROOM_DASHBOARD_USER": "dashboard-user",
+                                     "EDIT_ROOM_DASHBOARD_PASSWORD": self.token}):
+            status, _, body = self.raw_request(
+                "/dashboard", authorization=self.basic_header("dashboard-user", self.token)
+            )
+        self.assertEqual(status, 503)
+        self.assertEqual(json.loads(body)["error"], "dashboard_auth_not_configured")
+
+        class MissingDatabaseRunner:
+            state_path = Path("/missing/dashboard/path/jobs.sqlite3")
+            asset_root = Path("/missing/dashboard/assets")
+            output_root = Path("/missing/dashboard/outputs")
+            ffmpeg_bin = "ffmpeg"
+            ffprobe_bin = "ffprobe"
+
+        self.server.job_runner = MissingDatabaseRunner()
+        try:
+            status, _, body = self.raw_request("/v1/dashboard-summary",
+                                                authorization=self.basic_header())
+            self.assertEqual(status, 200)
+            payload = json.loads(body)
+            for section in ("jobs", "stages", "batches"):
+                self.assertEqual(payload["aggregates"][section]["state"], "unknown")
+                self.assertIsNone(payload["aggregates"][section]["total"])
+            self.assertEqual(payload["v14_categories"]["last_successful_execution"]["state"],
+                             "unknown")
+            self.assertEqual(payload["latest_successful_render_state"], "unknown")
+            self.assertEqual(payload["v14_categories"]["failed_or_held_jobs"]["state"],
+                             "unknown")
+            serialized = body.decode()
+            self.assertNotIn("/missing/dashboard", serialized)
+            self.assertNotIn("dashboard-fixture-password", serialized)
+            status, _, page = self.raw_request("/dashboard", authorization=self.basic_header())
+            self.assertEqual(status, 200)
+            self.assertIn("unknown", page.decode().lower())
+            self.assertNotIn("none recorded", page.decode().lower())
+        finally:
+            self.server.job_runner = None
+
+        with tempfile.TemporaryDirectory() as root:
+            state_path = Path(root) / "jobs.sqlite3"
+            with sqlite3.connect(state_path) as db:
+                db.executescript("""
+                    CREATE TABLE jobs (style_id TEXT, state TEXT);
+                    CREATE TABLE stages (status TEXT, stage_name TEXT, finished_at TEXT);
+                    INSERT INTO jobs VALUES ('STYLE_01', 'FAILED');
+                """)
+
+            class MissingBatchLedgerRunner:
+                def __init__(self):
+                    self.state_path = state_path
+                    self.asset_root = root
+                    self.output_root = root
+                    self.ffmpeg_bin = "/bin/true"
+                    self.ffprobe_bin = "/bin/true"
+
+            self.server.job_runner = MissingBatchLedgerRunner()
+            try:
+                status, _, body = self.raw_request("/v1/dashboard-summary",
+                                                    authorization=self.basic_header())
+                self.assertEqual(status, 200)
+                payload = json.loads(body)
+                self.assertEqual(payload["aggregates"]["jobs"]["state"], "available")
+                self.assertEqual(payload["aggregates"]["batches"]["state"], "unknown")
+                self.assertEqual(payload["v14_categories"]["failed_or_held_jobs"]["state"],
+                                 "partial")
+                self.assertIsNone(payload["v14_categories"]["failed_or_held_jobs"]["partial_batches"])
+                self.assertEqual(payload["v14_categories"]["last_successful_execution"]["state"],
+                                 "none_recorded")
+                self.assertEqual(payload["latest_successful_render_state"], "none_recorded")
+            finally:
+                self.server.job_runner = None
+
+    def test_dashboard_empty_initialized_databases_report_zero_counts(self):
+        with tempfile.TemporaryDirectory() as root:
+            state_path = Path(root) / "jobs.sqlite3"
+            batch_path = Path(root) / "batches.sqlite3"
+            with sqlite3.connect(state_path) as db:
+                db.executescript("CREATE TABLE jobs (style_id TEXT, state TEXT); CREATE TABLE stages (status TEXT, stage_name TEXT, finished_at TEXT);")
+            with sqlite3.connect(batch_path) as db:
+                db.execute("CREATE TABLE batches (status TEXT)")
+
+            class EmptyRunner:
+                def __init__(self):
+                    self.state_path = state_path
+                    self.asset_root = root
+                    self.output_root = root
+                    self.ffmpeg_bin = "/bin/true"
+                    self.ffprobe_bin = "/bin/true"
+
+            self.server.job_runner = EmptyRunner()
+            try:
+                status, _, body = self.raw_request("/v1/dashboard-summary",
+                                                    authorization=self.basic_header())
+                self.assertEqual(status, 200)
+                payload = json.loads(body)
+                for section in ("jobs", "stages", "batches"):
+                    self.assertEqual(payload["aggregates"][section]["state"], "available")
+                    self.assertEqual(payload["aggregates"][section]["total"], 0)
+                self.assertEqual(payload["v14_categories"]["last_successful_execution"]["state"],
+                                 "none_recorded")
+                self.assertEqual(payload["v14_categories"]["failed_or_held_jobs"]["state"],
+                                 "available")
+            finally:
+                self.server.job_runner = None
+
+    def test_dashboard_aggregates_only_sanitized_states_and_final_render_time(self):
+        with tempfile.TemporaryDirectory() as root:
+            state_path = Path(root) / "jobs.sqlite3"
+            batch_path = Path(root) / "batches.sqlite3"
+            asset_root = Path(root) / "assets"
+            output_root = Path(root) / "outputs"
+            asset_root.mkdir()
+            output_root.mkdir()
+            with sqlite3.connect(state_path) as db:
+                db.executescript("""
+                    CREATE TABLE jobs (content_id TEXT, style_id TEXT NOT NULL, state TEXT NOT NULL);
+                    CREATE TABLE stages (
+                        stage_name TEXT, status TEXT NOT NULL, finished_at TEXT
+                    );
+                    INSERT INTO jobs VALUES
+                        ('PRIVATE_CLIENT_NAME', 'STYLE_01', 'SUCCEEDED'),
+                        ('PRIVATE_CLIENT_NAME', 'STYLE_01', 'RUNNING'),
+                        ('PRIVATE_CLIENT_NAME', 'STYLE_02', 'FAILED'),
+                        ('PRIVATE_CLIENT_NAME', 'STYLE_03', 'SUCCEEDED'),
+                        ('PRIVATE_CLIENT_NAME', 'STYLE_04', 'PENDING'),
+                        ('PRIVATE_CLIENT_NAME', 'PRIVATE_STYLE', 'FAILED');
+                    INSERT INTO stages VALUES
+                        ('render_01', 'SUCCEEDED', '2026-12-05T10:00:00+00:00'),
+                        ('render_05', 'SUCCEEDED', '2026-12-05T10:15:00+00:00'),
+                        ('render_05', 'FAILED', '2026-12-05T10:20:00+00:00'),
+                        ('PRIVATE_STAGE_NAME', 'PRIVATE_STAGE_STATE', '2026-12-05T10:25:00+00:00');
+                """)
+            with sqlite3.connect(batch_path) as db:
+                db.executescript("""
+                    CREATE TABLE batches (status TEXT NOT NULL);
+                    INSERT INTO batches VALUES ('READY'), ('PARTIAL'), ('PRIVATE_BATCH_STATE');
+                """)
+
+            class ConfiguredRunner:
+                def __init__(self):
+                    self.state_path = state_path
+                    self.asset_root = asset_root
+                    self.output_root = output_root
+                    self.ffmpeg_bin = "/bin/true"
+                    self.ffprobe_bin = "/bin/true"
+
+            self.server.job_runner = ConfiguredRunner()
+            prior_upload = os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES")
+            prior_store = os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES")
+            os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = "10"
+            os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = "20"
+            try:
+                status, _, body = self.raw_request("/v1/dashboard-summary",
+                                                    authorization=self.basic_header())
+                self.assertEqual(status, 200)
+                payload = json.loads(body)
+                self.assertEqual(payload["aggregates"]["jobs"]["total"], 6)
+                self.assertEqual(payload["aggregates"]["jobs"]["by_state"]["PENDING"], 1)
+                self.assertEqual(payload["aggregates"]["jobs"]["by_state"]["RUNNING"], 1)
+                self.assertEqual(payload["aggregates"]["jobs"]["by_state"]["SUCCEEDED"], 2)
+                self.assertEqual(payload["aggregates"]["jobs"]["by_state"]["FAILED"], 2)
+                self.assertEqual(payload["jobs_by_style"]["total"], 6)
+                self.assertEqual(payload["jobs_by_style"]["other_style_jobs"], 1)
+                self.assertEqual(payload["jobs_by_style"]["scope"],
+                                 "all retained jobs across dates")
+                self.assertEqual(payload["jobs_by_style"]["by_style"]["STYLE_01"]["SUCCEEDED"], 1)
+                self.assertEqual(payload["jobs_by_style"]["by_style"]["STYLE_01"]["RUNNING"], 1)
+                self.assertEqual(payload["jobs_by_style"]["by_style"]["STYLE_02"]["FAILED"], 1)
+                self.assertEqual(payload["jobs_by_style"]["by_style"]["STYLE_03"]["SUCCEEDED"], 1)
+                self.assertEqual(payload["jobs_by_style"]["by_style"]["STYLE_04"]["PENDING"], 1)
+                self.assertEqual(payload["aggregates"]["batches"]["by_state"]["READY"], 1)
+                self.assertEqual(payload["aggregates"]["batches"]["by_state"]["OTHER"], 1)
+                self.assertEqual(payload["aggregates"]["stages"]["total"], 4)
+                self.assertEqual(payload["aggregates"]["stages"]["by_state"]["OTHER"], 1)
+                self.assertEqual(payload["latest_successful_render_at_utc"], "2026-12-05T10:15:00Z")
+                self.assertEqual(payload["completed_video_outputs"]["count"], 1)
+                self.assertEqual(payload["v14_categories"]["last_successful_execution"]["state"],
+                                 "available")
+                self.assertEqual(payload["latest_successful_render_state"], "available")
+                self.assertEqual(payload["capabilities"]["render_execution"], "configured")
+                self.assertEqual(payload["capabilities"]["render_prerequisites"], "available")
+                self.assertEqual(payload["capabilities"]["asset_ingestion"], "configured")
+                categories = payload["v14_categories"]
+                self.assertEqual(categories["audio_processing_status"],
+                                 {"state": "unverified", "tracking": "not tracked by worker"})
+                self.assertEqual(categories["caption_generation_status"],
+                                 {"state": "unverified", "tracking": "not tracked by worker"})
+                self.assertEqual(categories["upcoming_scheduled_execution"]["state"], "disabled")
+                self.assertEqual(categories["upcoming_scheduled_execution"]["verification"], "unverified")
+                self.assertIsNone(categories["upcoming_scheduled_execution"]["next_run_at_utc"])
+                self.assertEqual(categories["drive_delivery_status"]["state"], "disabled")
+                self.assertEqual(categories["posting_registry_delivery_status"]["state"], "disabled")
+                self.assertEqual(categories["operational_readiness"]["state"], "unverified")
+                self.assertNotIn("PRIVATE_CLIENT_NAME", body.decode())
+                self.assertNotIn("PRIVATE_STYLE", body.decode())
+                self.assertNotIn("PRIVATE_STAGE_NAME", body.decode())
+                self.assertNotIn("PRIVATE_STAGE_STATE", body.decode())
+                self.assertNotIn("PRIVATE_BATCH_STATE", body.decode())
+                self.assertNotIn(str(root), body.decode())
+            finally:
+                if prior_upload is None:
+                    os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = prior_upload
+                if prior_store is None:
+                    os.environ.pop("EDIT_ROOM_MAX_ASSET_STORE_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = prior_store
+                self.server.job_runner = None
 
     def test_manifest_validation_is_auth_gated_and_deterministic(self):
         self.assertEqual(self.request("/v1/manifests/validate", sample_manifest())[0], 401)

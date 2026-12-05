@@ -6,11 +6,12 @@ approved-text subtitle alignment from supplied word timestamps, an FFmpeg render
 compiler with source and final-media probing, durable render and batch receipts,
 Google workspace read adapters,
 resumable Drive delivery, staged Posting Registry writes, a controller pipeline,
-an authenticated worker API and HTTPS client, and the reusable skill. External
+an authenticated worker API and HTTPS client, a read-only Owner dashboard, and
+the reusable skill. External
 providers and release verification are interfaces; the system is **not** a
 qualified VPS deployment or production controller. Read `MISSION_CHECKPOINT.md`
-and `A3_CCE_EDIT_ROOM_CONTINUATION_AND_ACCEPTANCE_REPORT_V1.3.md` before using it
-for live work.
+and `A3_CCE_EDIT_ROOM_VPS_DEPLOYMENT_AND_DEPENDENCY_RESOLUTION_REPORT_V1.4.md`
+before using it for live work.
 
 ## Local checks
 
@@ -67,6 +68,20 @@ Local launch example:
 EDIT_ROOM_API_TOKEN='<securely supplied value>' python3 -m a3_cce_edit_room.api
 ```
 
+The root path `/` and `/dashboard` serve the authenticated read-only dashboard;
+`/v1/dashboard-summary` serves its aggregate JSON. These routes require separate
+`EDIT_ROOM_DASHBOARD_USER` and `EDIT_ROOM_DASHBOARD_PASSWORD` values rather than
+the worker Bearer token. Configure them only in a secure runtime store and serve
+the dashboard through the verified HTTPS proxy. The view omits content IDs,
+paths, private registry rows and credentials. Audio/caption tracking, scheduling
+and integrations remain explicitly unverified or disabled until supported by
+real telemetry.
+
+`.env.example` contains placeholders for the inactive VPS Compose candidate. It
+is not deployable until every placeholder is replaced following the target
+preflight, host-quota, image-digest and benchmark requirements. Google
+credentials are not mounted into the current worker Compose service.
+
 The API is plain HTTP and must remain behind an authorized TLS proxy in any
 deployment. `compose.yaml` binds only to host loopback, uses an internal bridge
 network with no container egress, drops Linux capabilities, runs as UID 10001,
@@ -91,6 +106,6 @@ mechanism, not a Google Drive downloader.
 
 ## Skill
 
-The reusable skill is `.agents/skills/a3-cce-edit-room/SKILL.md`. Its supported
-installation and invocation from the dedicated hosted Codex origin remain
-unqualified. See the report and checkpoint before using it for live work.
+The reusable skill is `.agents/skills/a3-cce-edit-room/SKILL.md`. Its support
+by a dedicated hosted Codex origin, recurring scheduler and deployed worker
+remain unqualified. See the V1.4 report and checkpoint before live use.
