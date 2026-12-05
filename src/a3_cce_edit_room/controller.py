@@ -520,6 +520,13 @@ def _verify_narration_inputs(
     if report.clipping_check != "PASS_PEAK_BELOW_-0.1_DBFS":
         raise ControllerBlocked("audio preparation did not pass its clipping check")
     if (
+        type(report.output_size_bytes) is not int
+        or type(report.output_max_bytes) is not int
+        or not 1_048_576 <= report.output_max_bytes <= 8_589_934_592
+        or not 0 < report.output_size_bytes < report.output_max_bytes
+    ):
+        raise ControllerBlocked("audio preparation report has invalid output byte-cap evidence")
+    if (
         not isinstance(report.output_sha256, str) or not _SHA256.fullmatch(report.output_sha256)
         or not isinstance(report.output_duration_seconds, (int, float))
         or not math.isfinite(float(report.output_duration_seconds))

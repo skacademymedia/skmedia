@@ -406,6 +406,26 @@ class ControllerTests(unittest.TestCase):
         with self.assertRaises(ControllerBlocked):
             self.controller().execute(BATCH_ID)
 
+    def test_invalid_audio_output_byte_cap_attestation_blocks_render(self):
+        valid_report = self.inputs_value.audio_preparation
+        invalid_values = (
+            {"output_size_bytes": 1_048_577, "output_max_bytes": 1_048_576},
+            {"output_size_bytes": True, "output_max_bytes": 536_870_912},
+            {"output_size_bytes": 0, "output_max_bytes": 536_870_912},
+            {"output_size_bytes": 1, "output_max_bytes": 8_589_934_593},
+        )
+        for values in invalid_values:
+            with self.subTest(values=values):
+                self.provider.value = replace(
+                    self.inputs_value,
+                    audio_preparation=replace(valid_report, **values),
+                )
+                with self.assertRaisesRegex(ControllerBlocked, "output byte-cap evidence"):
+                    self.controller().execute(BATCH_ID)
+                self.assertFalse(any(event[0] == "run_job" for event in self.worker.events))
+                self.assertFalse(self.drive.calls)
+                self.assertFalse(self.registry.prepare_calls)
+
     def test_bad_worker_artifact_blocks_drive_and_registry(self):
         style = STYLES[0]
         path, data, sha = self.worker.payloads[style]
