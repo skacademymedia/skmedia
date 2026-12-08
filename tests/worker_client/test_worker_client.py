@@ -94,6 +94,19 @@ class WorkerClientTests(unittest.TestCase):
         self.assertTrue(all(call[2]["Authorization"] == f"Bearer {TOKEN}" for call in transport.calls))
         self.assertEqual(transport.calls[1][3], b"{}")
 
+    def test_protected_status_method_uses_bearer_route_and_surfaces_auth_rejection(self):
+        status = {"service": "a3-cce-edit-room", "mode": "worker", "capabilities": {}}
+        transport = FakeTransport(FakeResponse(payload=status))
+        client = self.client(transport)
+        self.assertEqual(client.get_status(), status)
+        method, url, headers, _, _ = transport.calls[0]
+        self.assertEqual((method, url), ("GET", "https://edit-room.example/v1/status"))
+        self.assertEqual(headers["Authorization"], f"Bearer {TOKEN}")
+
+        with self.assertRaisesRegex(WorkerClientError, "HTTP 401"):
+            self.client(FakeTransport(FakeResponse(status=401, payload={"error": "unauthorized"}))) \
+                .get_status()
+
     def test_artifact_stream_is_digest_and_length_verified_before_acceptance(self):
         content = b"worker-verified-final-mp4"
         digest = hashlib.sha256(content).hexdigest()

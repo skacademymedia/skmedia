@@ -138,6 +138,10 @@ class HttpWorkerAPIClient:
         self._max_upload_bytes = max_upload_bytes
         self._max_artifact_bytes = max_artifact_bytes
 
+    def get_status(self) -> Mapping[str, Any]:
+        """Fetch the protected worker capability/status response."""
+        return self._json("GET", "/v1/status", expected=(200,))
+
     def upload_asset(self, content_id: str, filename: str, file_path: str | Path) -> Mapping[str, Any]:
         """Upload one bounded asset and accept only a matching idempotent receipt."""
         content_id = self._asset_component(content_id, "content_id")

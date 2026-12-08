@@ -10,13 +10,13 @@
 - `EDIT_ROOM_WORKER_URL` is present and resolves to `https://ffmpeg.skartsacademy.com`. `EDIT_ROOM_WORKER_TOKEN` is present as a secure binding limited to `ffmpeg.skartsacademy.com`; the token value was not printed or recorded.
 - A fresh TLS-verifying HTTPS `GET /health` returned **200** with safe response fields `ok=true`, `service=a3-cce-edit-room`, and `mode=worker`.
 - Anonymous `GET /v1/status` returned **401 unauthorized** as expected. The same request with the bound bearer token also returned **401 unauthorized**. The runtime bindings exist, but the worker did not accept the presented token. This does not establish whether the token value differs from the worker's active `EDIT_ROOM_API_TOKEN` or whether the gateway is not forwarding the `Authorization: Bearer` header.
-- The local client pins HTTPS to the expected host and sends bearer authentication. Because the protected endpoint returned 401, no authenticated status body or operation receipt was obtained; compatibility with the deployed API remains **unverified**. No FFmpeg infrastructure was changed.
+- The local client pins HTTPS to the expected host and sends bearer authentication. A fresh check through the actual `HttpWorkerAPIClient.get_status()` returned `WorkerClientError: HTTP 401`, matching the direct bound-token check. No authenticated status body or operation receipt was obtained; compatibility with the deployed API remains **unverified**. No FFmpeg infrastructure was changed.
 
 **Precise owner check:** securely compare the CCE binding `EDIT_ROOM_WORKER_TOKEN` with the active VPS `EDIT_ROOM_API_TOKEN`. If they differ, update only the CCE secure binding to the currently authorized worker token. If they match, verify that the existing gateway forwards the `Authorization` header unchanged and that `/v1/status` accepts the worker's documented bearer contract. Do not reinstall or rotate the healthy worker merely to repeat the configuration.
 
 ## B. Google authentication and owner procedure
 
-The current runtime reports both Owner-designated `A3_NE_CODEX_SHEETS_OAUTH_JSON` and `A3_NE_CODEX_DRIVE_OAUTH_JSON` bindings ready. Safe shape inspection found Web OAuth client configuration without authorized-user refresh credentials. Those News Engine bindings were not changed and are not read by the CCE auth provider.
+The current runtime reports both Owner-designated `A3_NE_CODEX_SHEETS_OAUTH_JSON` and `A3_NE_CODEX_DRIVE_OAUTH_JSON` bindings ready. Safe shape inspection found Web OAuth client configuration with client ID/secret fields, but no refresh token and no `redirect_uris` entry. Neither is a ready input to the prepared helper as-is. Those News Engine bindings were not changed and are not read by the CCE auth provider.
 
 Prepared CCE-only code:
 
@@ -60,6 +60,6 @@ The missing working copy is needed to reconcile the exact V3 versions of `pre_ad
 - Owner action is required to resolve the protected worker 401 securely, complete Google OAuth client/consent setup, enter the two CCE-only variables, and publish fresh executions.
 - The V3 working-copy ZIP and deployed source/test bundle remain absent, preventing exact source reconciliation and deployment equivalence.
 - No approved CCE media package, authoritative source eligibility mapping, Tamil ASR/forced-aligner model and ground truth, editorial acceptance rubric, live Posting Registry schema/consumer contract, or concrete Redis/Broker lease endpoint is available here. Production media/registry outcomes therefore remain blocked.
-- The local project suite passes **141/141** synthetic tests. `py_compile` and `git diff --check` pass. These checks do not substitute for public authenticated API, real Google consent, VPS, or production tests.
+- The local project suite passes **142/142** synthetic tests in the reconnected execution. `py_compile` and `git diff --check` pass. These checks do not substitute for public authenticated API, real Google consent, VPS, or production tests.
 
 The current published worker configuration is already active in this execution. Only the **new OAuth variables** require additional review/publication and a fresh execution to inherit them.
