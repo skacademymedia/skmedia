@@ -105,4 +105,6 @@ The OAuth loader/helpers now use the V4.3 canonical variable names and preserve 
 
 Cloud onboarding draft revision 3 is saved and `start_skill` readback confirms the updated workflow. The draft requires publication and did not change revision 13. Draft readback still shows only the older Vault-backed OAuth variable requirements, so persistence of the requested canonical OAuth variable requirement additions remains unconfirmed.
 
+V4.3 code and evidence commit `e63b9def692d1c56da7ad0ff5b835cb7bca74b9f` is pushed to `origin/work`; `git ls-remote` readback matched it. `origin/main` remains at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`. The work is preserved on a review branch and was not merged to main.
+
 Remaining work requires: correcting and publishing the worker URL/secure token binding; reconsenting the existing CCE OAuth Web client for exactly the four required scopes and storing the two canonical JSON bindings; an eligible approved media batch; the missing deployed/V3.1/API-guide artifacts; a concrete approved Redis/Broker contract; qualified Tamil ASR and media; Posting Registry schema mapping; and an authorized hosted scheduler. No production media was downloaded or rendered, no Drive delivery occurred, and no Posting Registry row, `REEL`, schedule or social publication was changed.
