@@ -118,7 +118,8 @@ class JobRunnerTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.assets = self.root / "assets"
         self.outputs = self.root / "out"
-        self.assets.mkdir()
+        self.assets.mkdir(mode=0o700)
+        os.chmod(self.assets, 0o700)
         self.outputs.mkdir()
         self.state = self.root / "state" / "jobs.sqlite3"
         self.state.parent.mkdir()
@@ -128,6 +129,28 @@ class JobRunnerTests(unittest.TestCase):
             self.runner, "_measure_source_assets", side_effect=self.synthetic_source_probes)
         self.source_probe_patch.start()
         self.addCleanup(self.source_probe_patch.stop)
+
+    def test_asset_root_must_be_private_and_canonical(self):
+        with tempfile.TemporaryDirectory() as root:
+            parent = Path(root)
+            assets = parent / "assets"
+            outputs = parent / "outputs"
+            state_dir = parent / "state"
+            assets.mkdir(mode=0o700)
+            os.chmod(assets, 0o700)
+            outputs.mkdir()
+            state_dir.mkdir()
+            state = state_dir / "jobs.sqlite3"
+
+            os.chmod(assets, 0o755)
+            with self.assertRaisesRegex(ValueError, "mode 0700"):
+                JobRunner(state, asset_root=assets, output_root=outputs)
+
+            os.chmod(assets, 0o700)
+            alias = parent / "asset-alias"
+            alias.symlink_to(assets, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink path components"):
+                JobRunner(state, asset_root=alias, output_root=outputs)
 
     @staticmethod
     def synthetic_source_probes(manifest):

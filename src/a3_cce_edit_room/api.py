@@ -30,6 +30,7 @@ from .dashboard import build_dashboard_summary, render_dashboard_html
 
 
 MAX_BODY = 1_048_576
+MAX_ASSET_UPLOAD_BYTES = 128 * 1024 * 1024
 JOB_PATH = re.compile(r"^/v1/jobs/(er-[0-9a-f]{32})$")
 RUN_PATH = re.compile(r"^/v1/jobs/(er-[0-9a-f]{32})/run$")
 RETRY_PATH = re.compile(r"^/v1/jobs/(er-[0-9a-f]{32})/stages/(render_[0-9]{2})/retry$")
@@ -38,6 +39,19 @@ BATCH_ID_PATH = re.compile(r"^/v1/batches/(erb-[0-9a-f]{32})$")
 BATCH_RESUME_PATH = re.compile(r"^/v1/batches/(erb-[0-9a-f]{32})/resume$")
 ASSET_PATH = re.compile(r"^/v1/assets/([A-Za-z0-9][A-Za-z0-9_.-]{0,127})/([A-Za-z0-9][A-Za-z0-9_.-]{0,127})$")
 ASSET_LOCK = threading.Lock()
+
+
+def _asset_ingest_limits() -> tuple[int, int] | None:
+    """Return valid configured asset limits, enforcing the public hard ceiling."""
+    try:
+        max_file = int(os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES", "0"))
+        max_store = int(os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES", "0"))
+    except (TypeError, ValueError):
+        return None
+    if (max_file <= 0 or max_store <= 0 or max_file > max_store
+            or max_file > MAX_ASSET_UPLOAD_BYTES):
+        return None
+    return max_file, max_store
 
 
 class RequestDeadlineExceeded(Exception):
@@ -146,9 +160,32 @@ class Handler(BaseHTTPRequestHandler):
         self.connection.settimeout(min(self.server.request_timeout_seconds, remaining))
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Do not log auth headers, request bodies, query strings, or user data.
-        print(f"{self.log_date_time_string()} {self.command} {self.path.split('?')[0]} "
-              f"{args[1] if len(args) > 1 else ''}")
+        # Log only known route templates; IDs, filenames, query strings, and
+        # arbitrary unknown paths can contain user or customer data.
+        path = urllib.parse.urlsplit(self.path).path
+        if path in {"/", "/dashboard", "/health", "/v1/status",
+                    "/v1/dashboard-summary", "/v1/manifests/validate",
+                    "/v1/batches"}:
+            route = path
+        elif JOB_PATH.fullmatch(path):
+            route = "/v1/jobs/{job_id}"
+        elif RUN_PATH.fullmatch(path):
+            route = "/v1/jobs/{job_id}/run"
+        elif RETRY_PATH.fullmatch(path):
+            route = "/v1/jobs/{job_id}/stages/{stage}/retry"
+        elif ARTIFACT_PATH.fullmatch(path):
+            route = "/v1/jobs/{job_id}/artifact"
+        elif BATCH_ID_PATH.fullmatch(path):
+            route = "/v1/batches/{batch_id}"
+        elif BATCH_RESUME_PATH.fullmatch(path):
+            route = "/v1/batches/{batch_id}/resume"
+        elif ASSET_PATH.fullmatch(path):
+            route = "/v1/assets/{content_id}/{filename}"
+        else:
+            route = "<unmatched>"
+        method = self.command if self.command in {"GET", "POST", "HEAD"} else "<method>"
+        status = str(args[1]) if len(args) > 1 and str(args[1]).isdigit() else "-"
+        print(f"{self.log_date_time_string()} {method} {route} {status}")
 
     def _json(self, status: int, payload: dict[str, Any], *,
               enforce_deadline: bool = True) -> None:
@@ -297,11 +334,7 @@ class Handler(BaseHTTPRequestHandler):
                 capabilities.extend(["four_style_batch_job_submission", "job_status", "render_execution",
                                      "safe_failed_stage_retry", "four_style_batch_admission",
                                      "verified_artifact_download"])
-                try:
-                    upload_ready = (int(os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES", "0")) > 0
-                                    and int(os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES", "0")) > 0)
-                except ValueError:
-                    upload_ready = False
+                upload_ready = _asset_ingest_limits() is not None
                 if upload_ready:
                     capabilities.append("bounded_digest_verified_asset_ingest")
             self._json(200, {
@@ -539,15 +572,11 @@ class Handler(BaseHTTPRequestHandler):
         if ".." in content_id or ".." in filename:
             self._json(400, {"error": "invalid_asset_name"})
             return
-        try:
-            max_file = int(os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES", "0"))
-            max_store = int(os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES", "0"))
-        except ValueError:
-            self._json(503, {"error": "asset_ingest_limits_invalid"})
-            return
-        if max_file <= 0 or max_store <= 0 or max_file > max_store:
+        configured_limits = _asset_ingest_limits()
+        if configured_limits is None:
             self._json(503, {"error": "asset_ingest_not_configured"})
             return
+        max_file, max_store = configured_limits
         if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/octet-stream":
             self._json(415, {"error": "application_octet_stream_required"})
             return

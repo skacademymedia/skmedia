@@ -24,7 +24,7 @@ Use only an Owner-authorized infrastructure executor. Before any write:
 ## Dedicated worker deployment
 
 1. Confirm no existing Compose project named `a3-cce-edit-room` conflicts.
-2. Pre-create and verify owner/group/mode for the state, assets, and outputs directories on the quota-controlled filesystem. Keep existing data untouched.
+2. Pre-create and verify owner/group/mode for the state, assets, and outputs directories on the quota-controlled filesystem. The asset root must be canonical, owned by UID 10001 inside the worker, and mode `0700`; symlink path components are rejected. Keep existing data untouched.
 3. Render the Compose configuration into a protected local view; verify immutable digest, 2 CPU / 4 GiB or approved measured limits, UID 10001, read-only root, dropped capabilities, `no-new-privileges`, internal network, loopback-only port, healthcheck, and required measured caps. Do not print tokens.
 4. Start only the dedicated project. Verify the actual running image digest, UID, memory/CPU limits, paths/quotas, FFmpeg, FFprobe, libass, Tamil font match, health endpoint, restart recovery, and pre-existing service health before and after startup.
 5. Keep the worker's container network internal. The current worker API does not fetch Google files or call the registries. Do not mount Google private keys into the renderer container. Any future integration service needs a separate reviewed, constrained network/secret boundary.

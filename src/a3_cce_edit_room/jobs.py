@@ -308,6 +308,34 @@ def _file_observation(path_text: str, *, include_hash: bool = True) -> dict[str,
                 "error": type(exc).__name__}
 
 
+def _private_asset_root(path_text: str | Path) -> Path:
+    """Require a canonical, runtime-owned mode-0700 asset root."""
+    supplied = Path(path_text).expanduser()
+    if ".." in supplied.parts:
+        raise ValueError("asset_root must not contain parent traversal")
+    candidate = supplied if supplied.is_absolute() else Path.cwd() / supplied
+    candidate = Path(os.path.abspath(candidate))
+    current = Path(candidate.anchor)
+    for part in candidate.parts[1:]:
+        current = current / part
+        try:
+            mode = current.lstat().st_mode
+        except OSError as exc:
+            raise ValueError("asset_root path components must already exist") from exc
+        if stat.S_ISLNK(mode):
+            raise ValueError("asset_root must not contain symlink path components")
+    try:
+        resolved = candidate.resolve(strict=True)
+        metadata = candidate.stat()
+    except OSError as exc:
+        raise ValueError("asset_root must be an existing directory") from exc
+    if resolved != candidate or not stat.S_ISDIR(metadata.st_mode):
+        raise ValueError("asset_root must be a canonical directory")
+    if metadata.st_uid != os.geteuid() or stat.S_IMODE(metadata.st_mode) != 0o700:
+        raise ValueError("asset_root must be owned by the runtime user with mode 0700")
+    return candidate
+
+
 class JobRunner:
     """Create and run immutable manifest jobs under explicit local roots.
 
@@ -329,7 +357,7 @@ class JobRunner:
             raise ValueError("state_path must not be a symlink")
         if not self.state_path.parent.is_dir():
             raise ValueError("state_path parent directory must already exist")
-        self.asset_root = Path(asset_root).resolve(strict=True)
+        self.asset_root = _private_asset_root(asset_root)
         self.output_root = Path(output_root).resolve(strict=True)
         if not self.asset_root.is_dir() or not self.output_root.is_dir():
             raise ValueError("asset_root and output_root must be existing directories")

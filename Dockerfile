@@ -28,7 +28,8 @@ ENV PYTHONPATH=/opt/a3-cce-edit-room/src \
 
 RUN groupadd --system --gid 10001 editroom \
  && useradd --system --uid 10001 --gid 10001 --home-dir /var/lib/edit-room editroom \
- && install -d -o 10001 -g 10001 /var/lib/edit-room /scratch /assets /outputs \
+ && install -d -o 10001 -g 10001 /var/lib/edit-room /scratch /outputs \
+ && install -d -m 0700 -o 10001 -g 10001 /assets \
  && chmod -R a=rX /opt/a3-cce-edit-room/src
 
 USER 10001:10001

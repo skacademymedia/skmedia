@@ -1,6 +1,8 @@
 import hashlib
 import base64
 import json
+from contextlib import redirect_stdout
+from io import StringIO
 import os
 import sqlite3
 import sys
@@ -121,6 +123,26 @@ class WorkerApiTests(unittest.TestCase):
         status, payload = self.request("/health")
         self.assertEqual(status, 200)
         self.assertEqual(payload["mode"], "worker")
+
+    def test_access_logs_redact_content_ids_filenames_queries_and_unknown_paths(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            status, _, _ = self.raw_request(
+                "/v1/assets/PRIVATE_CONTENT_ID/private-clip-name.mp4?private-query-value",
+                authorization=f"Bearer {self.token}",
+            )
+            self.assertEqual(status, 404)
+            status, _, _ = self.raw_request(
+                "/private-customer-path?private-query-value",
+                authorization=f"Bearer {self.token}",
+            )
+            self.assertEqual(status, 404)
+        log = output.getvalue()
+        self.assertIn("GET /v1/assets/{content_id}/{filename} 404", log)
+        self.assertIn("GET <unmatched> 404", log)
+        for private_value in ("PRIVATE_CONTENT_ID", "private-clip-name.mp4",
+                              "private-query-value", "private-customer-path"):
+            self.assertNotIn(private_value, log)
 
     def test_status_requires_bearer_token(self):
         self.assertEqual(self.request("/v1/status")[0], 401)
@@ -446,6 +468,42 @@ class WorkerApiTests(unittest.TestCase):
                                                     token=self.token, digest=digest)
                 self.assertEqual(status, 413)
                 self.assertEqual(full["error"], "asset_store_capacity_exceeded")
+            finally:
+                if prior_file_limit is None:
+                    os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = prior_file_limit
+                if prior_store_limit is None:
+                    os.environ.pop("EDIT_ROOM_MAX_ASSET_STORE_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = prior_store_limit
+                self.server.job_runner = None
+
+    def test_asset_upload_configuration_has_absolute_128_mib_ceiling(self):
+        class StubRunner:
+            def __init__(self, root):
+                self.asset_root = Path(root)
+
+        with tempfile.TemporaryDirectory() as root:
+            self.server.job_runner = StubRunner(root)
+            prior_file_limit = os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES")
+            prior_store_limit = os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES")
+            hard_limit = api_module.MAX_ASSET_UPLOAD_BYTES
+            os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(hard_limit + 1)
+            os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(hard_limit + 1)
+            payload = b"synthetic asset bytes"
+            try:
+                status, status_payload = self.request("/v1/status", token=self.token)
+                self.assertEqual(status, 200)
+                self.assertNotIn("bounded_digest_verified_asset_ingest",
+                                 status_payload["capabilities"])
+                status, error = self.binary_request(
+                    "/v1/assets/CONTENT_001/clip.mp4", payload,
+                    token=self.token, digest=hashlib.sha256(payload).hexdigest(),
+                )
+                self.assertEqual(status, 503)
+                self.assertEqual(error["error"], "asset_ingest_not_configured")
+                self.assertEqual(list(Path(root).iterdir()), [])
             finally:
                 if prior_file_limit is None:
                     os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)

@@ -1,5 +1,19 @@
 # Mission Checkpoint — A3-CCE-ER-V1.4
 
+## Repository Cloud restoration checkpoint — 2026-12-08 UTC
+
+Status: **INCOMPLETE — NOT ACCEPTED**. The V1.4 migration ZIP was checked against its external SHA-256 sidecar, fully verified against its embedded 110-file manifest, and safely extracted to `/workspace/A3_CCE_EDIT_ROOM_MIGRATION`. Its source commit/tree exactly match the connected checkout at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2` / `42fc3c5bcd0df018ace98fa64154367bff6b863c`. No source archive files were copied over `/workspace/skmedia`.
+
+The extracted V1.4 suite passes 123/123 with synthetic fixtures. The connected checkout's baseline also passed 123/123. I reconstructed API log path redaction, a hard 128 MiB upload configuration ceiling, and canonical runtime-owned mode-0700 asset-root enforcement, with focused regression tests; the updated checkout passes 126/126. A local Docker image rebuilt successfully and returned health 200 with `/assets` owner UID 10001 and mode 0700. This does not reproduce V3's reported 209 tests. The V3 report's working-copy archive (`d6ac144af01ee34380e77ff385fa005876afe7182bc2a0195c10e021c4d53e40`) and deployed source/test bundle (`0ce33e6ae69c74de252d64bb0bbffc7c35281c5e13dfc4bc7781a7ef39d45716`) were not supplied. The Owner selected the V3 working-copy ZIP for attachment; it had not arrived at this checkpoint. Do not declare V3 source reconciled until the archive is verified.
+
+Environment status: Python 3.12.14; managed rootless Docker 29.9.2; Compose v2.40.3; repository HTTPS read works. Both Owner-designated OAuth variables report ready and contain web-client configurations only, with no refresh tokens. The current ADC provider returns `DefaultCredentialsError`; no Google API calls were made. No worker URL/token binding is present. Active restricted egress denied the read-only worker health request with CONNECT 403. The project skill file exists but executor skill discovery is empty; no hosted recurring execution mechanism is exposed.
+
+A restricted Cloud configuration draft has been saved for the worker URL, a token secret bound only to `ffmpeg.skartsacademy.com`, and the exact Google/worker API hosts. It requires review/save and publish; the worker's authorized bearer token must be entered through environment settings, never chat. Rotate it on the VPS and update the binding only if it was exposed. Recheck status and retry health/auth tests only after publication and token binding.
+
+The current V4 source/test tree has 46 files, canonical SHA-256 `1b906dc36566e7b09f71a4435cd87d50e92efdf9c246744ff4e653f165ac68b2`; the Docker build context has 20 files, SHA-256 `93fa0adb9a9587dabee9195d0c55941c029c55bc7d6da7355ac769e707bf2367`. V4 changes are recorded in a local checkpoint commit on branch `work`; no remote push was made while V3 source reconciliation remains pending. `git diff --check` passes. An independent code review found no material defect in the safeguards; an independent evidence review found the V4 report/manifest consistent with recorded facts.
+
+See `A3_CCE_EDIT_ROOM_RESTORED_CONTEXT_MANIFEST_V4.0.md` and `A3_CCE_EDIT_ROOM_REPOSITORY_CLOUD_RESTORATION_AND_FINAL_ACCEPTANCE_REPORT_V4.0.md` for the evidence matrix and next actions.
+
 Checkpoint date: 2026-12-06 Asia/Kolkata. Status: **INCOMPLETE — NOT ACCEPTED**.
 
 ## Current V1.4 verified state

@@ -93,6 +93,11 @@ requires an immutable image digest; the local image has not been published. Do
 not deploy until target storage quotas, mount ownership, host headroom, authorized
 TLS ingress and rollback are verified.
 
+The worker's asset root must be a canonical directory owned by its runtime UID
+with mode `0700`; the worker refuses other modes or symlink path components.
+Prepare the host asset mount accordingly and verify the effective ownership and
+mode inside the container.
+
 The batch API uses the worker clock, freezes the observed IST date and refuses
 Sunday targets. It creates four idempotent style jobs from exactly 24 distinct
 source paths and one shared narration/subtitle pair. The returned batch ID
