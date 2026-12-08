@@ -10,7 +10,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from a3_cce_edit_room.controller import AdmittedBatch, ArtifactDownload
-from a3_cce_edit_room.worker_client import HttpWorkerAPIClient, WorkerClientError
+from a3_cce_edit_room.worker_client import (
+    BatchAdmissionInterrupted,
+    HttpWorkerAPIClient,
+    WorkerClientError,
+)
 
 
 BATCH_ID = "erb-0123456789abcdef0123456789abcdef"
@@ -116,6 +120,79 @@ class WorkerClientTests(unittest.TestCase):
         with self.assertRaisesRegex(WorkerClientError, "HTTP 401"):
             self.client(FakeTransport(FakeResponse(status=401, payload={"error": "unauthorized"}))) \
                 .get_job(JOB_ID)
+
+    def test_upload_asset_sends_bounded_binary_with_digest_and_accepts_exact_receipt(self):
+        content = b"small synthetic asset"
+        digest = hashlib.sha256(content).hexdigest()
+        receipt = {"stored": True, "reused": False, "path": "CONTENT_01/clip-01.mp4",
+                   "sha256": digest, "size_bytes": len(content)}
+        transport = FakeTransport(FakeResponse(status=201, payload=receipt))
+        client = self.client(transport)
+        with tempfile.NamedTemporaryFile() as source:
+            source.write(content)
+            source.flush()
+            result = client.upload_asset("CONTENT_01", "clip-01.mp4", source.name)
+        self.assertEqual(result, receipt)
+        method, url, headers, body, timeout = transport.calls[0]
+        self.assertEqual(method, "POST")
+        self.assertEqual(url, "https://edit-room.example/v1/assets/CONTENT_01/clip-01.mp4")
+        self.assertEqual(headers["Content-Type"], "application/octet-stream")
+        self.assertEqual(headers["Content-Length"], str(len(content)))
+        self.assertEqual(headers["X-Content-SHA256"], digest)
+        self.assertEqual(headers["Authorization"], f"Bearer {TOKEN}")
+        self.assertEqual(body, content)
+        self.assertEqual(timeout, 5)
+
+    def test_upload_asset_rejects_unsafe_names_oversize_and_bad_receipts(self):
+        client = self.client(FakeTransport(), max_upload_bytes=4)
+        with tempfile.NamedTemporaryFile() as source:
+            source.write(b"12345")
+            source.flush()
+            with self.assertRaisesRegex(WorkerClientError, "upload limit"):
+                client.upload_asset("CONTENT_01", "clip.mp4", source.name)
+        self.assertEqual(client._transport.calls, [])
+        with self.assertRaisesRegex(ValueError, "safe worker asset"):
+            client.upload_asset("../bad", "clip.mp4", "/does-not-exist")
+
+        content = b"valid"
+        digest = hashlib.sha256(content).hexdigest()
+        wrong = {"stored": True, "reused": False, "path": "CONTENT_01/clip.mp4",
+                 "sha256": "0" * 64, "size_bytes": len(content)}
+        with tempfile.NamedTemporaryFile() as source:
+            source.write(content)
+            source.flush()
+            with self.assertRaisesRegex(WorkerClientError, "receipt does not match"):
+                self.client(FakeTransport(FakeResponse(status=201, payload=wrong))) \
+                    .upload_asset("CONTENT_01", "clip.mp4", source.name)
+
+    def test_submit_batch_validates_request_and_accepts_pending_response(self):
+        payload = {"batch_id": BATCH_ID, "content_id": "CONTENT_01", "offer_id": "OFFER_01",
+                   "original_run_date_ist": "2026-12-08", "target_date": "2026-12-18",
+                   "eligible": True, "reason": "eligible", "jobs": []}
+        transport = FakeTransport(FakeResponse(status=202, payload=payload))
+        result = self.client(transport).submit_batch([{"style_id": f"STYLE_0{i}"} for i in range(1, 5)], "edit-r1")
+        self.assertEqual(result, payload)
+        method, url, headers, body, _ = transport.calls[0]
+        self.assertEqual((method, url), ("POST", "https://edit-room.example/v1/batches"))
+        self.assertEqual(headers["Content-Type"], "application/json")
+        self.assertEqual(json.loads(body), {"manifests": [{"style_id": f"STYLE_0{i}"} for i in range(1, 5)],
+                                            "edit_revision": "edit-r1"})
+
+    def test_submit_batch_preserves_durable_id_from_incomplete_response(self):
+        transport = FakeTransport(FakeResponse(status=503, payload={
+            "error": "batch_admission_incomplete", "batch_id": BATCH_ID,
+        }))
+        with self.assertRaises(BatchAdmissionInterrupted) as raised:
+            self.client(transport).submit_batch([{}] * 4, "edit-r1")
+        self.assertEqual(raised.exception.batch_id, BATCH_ID)
+
+    def test_submit_batch_rejects_invalid_manifest_count_and_oversized_json(self):
+        client = self.client(FakeTransport())
+        with self.assertRaisesRegex(ValueError, "exactly four"):
+            client.submit_batch([{}] * 3, "edit-r1")
+        with self.assertRaisesRegex(ValueError, "JSON request limit"):
+            client.submit_batch([{"x": "a" * 300_000}] * 4, "edit-r1")
+        self.assertEqual(client._transport.calls, [])
 
     def test_worker_origin_token_and_identity_are_validated(self):
         with self.assertRaises(ValueError):

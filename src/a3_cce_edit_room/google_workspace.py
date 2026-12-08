@@ -8,6 +8,7 @@ qualified separately against the actual authorized identity.
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,8 +18,12 @@ from typing import Any, Callable, Mapping, Protocol
 
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly"
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.metadata.readonly"
+DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+SHEETS_WRITE_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
+GOOGLE_AUTHORIZED_USER_ENV = "EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON"
 _ALLOWED_HOSTS = frozenset({"sheets.googleapis.com", "www.googleapis.com"})
 _MAX_RESPONSE_BYTES = 1_048_576
+_TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 
 class GoogleWorkspaceError(RuntimeError):
@@ -63,6 +68,78 @@ class GoogleApplicationDefaultAuth:
         if not isinstance(token, str) or not token:
             raise GoogleWorkspaceError("Google authentication returned no access token")
         return token
+
+
+class GoogleAuthorizedUserAuth:
+    """Refresh a CCE-only authorized-user credential from a secure runtime binding.
+
+    The credential value is parsed in memory, never written to disk, and never
+    included in errors. News Engine's A3_NE_* bindings are deliberately not read.
+    Short-lived access tokens are cached only in process memory.
+    """
+
+    def __init__(self, environment: Mapping[str, str] | None = None) -> None:
+        self._environment = environment if environment is not None else os.environ
+        self._credentials: Any | None = None
+
+    def access_token(self, scopes: tuple[str, ...]) -> str:
+        requested = tuple(scopes)
+        if not requested or any(not isinstance(scope, str) or not scope.startswith("https://www.googleapis.com/auth/")
+                                for scope in requested):
+            raise GoogleWorkspaceError("Google OAuth scopes must be explicit HTTPS scope URIs")
+        raw = self._environment.get(GOOGLE_AUTHORIZED_USER_ENV)
+        if not isinstance(raw, str) or not raw or len(raw) > 64 * 1024:
+            raise GoogleWorkspaceError(f"Required CCE credential binding {GOOGLE_AUTHORIZED_USER_ENV} is unavailable")
+        try:
+            info = json.loads(raw)
+        except (TypeError, json.JSONDecodeError):
+            raise GoogleWorkspaceError(f"CCE credential binding {GOOGLE_AUTHORIZED_USER_ENV} is invalid JSON") from None
+        if not isinstance(info, dict) or info.get("type") != "authorized_user":
+            raise GoogleWorkspaceError(f"CCE credential binding {GOOGLE_AUTHORIZED_USER_ENV} must be authorized-user JSON")
+        if (not isinstance(info.get("client_id"), str) or not info["client_id"] or
+                not isinstance(info.get("client_secret"), str) or not info["client_secret"] or
+                not isinstance(info.get("refresh_token"), str) or not info["refresh_token"] or
+                info.get("token_uri") != _TOKEN_URI):
+            raise GoogleWorkspaceError(f"CCE credential binding {GOOGLE_AUTHORIZED_USER_ENV} is incomplete")
+        granted = info.get("scopes")
+        if not isinstance(granted, list) or any(not isinstance(scope, str) for scope in granted):
+            raise GoogleWorkspaceError(f"CCE credential binding {GOOGLE_AUTHORIZED_USER_ENV} has no valid scope list")
+        if not _authorized_scopes_cover(set(granted), set(requested)):
+            raise GoogleWorkspaceError("Google credential does not include all requested scopes")
+
+        refresh_token = info["refresh_token"]
+        try:
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+
+            if self._credentials is None:
+                self._credentials = Credentials.from_authorized_user_info(info)
+            credentials = self._credentials
+            if not credentials.refresh_token:
+                raise GoogleWorkspaceError("Google credential has no refresh token")
+            if not credentials.valid:
+                credentials.refresh(Request())
+            if credentials.refresh_token != refresh_token:
+                raise GoogleWorkspaceError("Google rotated the refresh token; update its secure CCE binding")
+            token = credentials.token
+        except GoogleWorkspaceError:
+            raise
+        except Exception as exc:
+            raise GoogleWorkspaceError(f"Google authentication unavailable ({type(exc).__name__})") from None
+        if not isinstance(token, str) or not token:
+            raise GoogleWorkspaceError("Google authentication returned no access token")
+        return token
+
+
+def _authorized_scopes_cover(granted: set[str], requested: set[str]) -> bool:
+    """Recognize only known scope widening; otherwise require exact grants."""
+    implications = {
+        SHEETS_WRITE_SCOPE: {SHEETS_SCOPE},
+    }
+    covered = set(granted)
+    for grant in granted:
+        covered.update(implications.get(grant, set()))
+    return requested <= covered
 
 
 class JsonTransport(Protocol):
