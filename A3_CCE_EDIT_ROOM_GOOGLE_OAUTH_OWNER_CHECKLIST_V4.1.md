@@ -81,7 +81,10 @@ News Engine variable.
    It opens a browser on that machine when possible. If it prints a URL, open it
    in a browser on the same machine as the helper. Sign in as the intended
    account and approve the three listed scopes. The helper never prints the
-   authorization code, access token, refresh token, or client secret.
+   authorization code, access token, refresh token, or client secret. Google's
+   code exchange returns a short-lived access token and a refresh token; the
+   helper discards the access token after validating the response and writes
+   only the refresh-capable authorized-user credential file.
 3. The helper writes standard authorized-user JSON to the new output file with
    file mode `0600`. Put the complete file contents into
    `EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON` through secure environment/Vault
