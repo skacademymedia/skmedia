@@ -50,3 +50,32 @@ The CCE Master Context Handoff is explicitly excluded from the V1.4 prerequisite
 - **User-authorized/reported:** Deployment Plan V1.2 approval, target subdomain, and permission to deploy a separate Edit Room project if current access, host integrity, capacity, and preservation gates pass.
 - **Unknown/unverified:** current VPS origin/host identity/access, host resource and service inventory, authoritative DNS provider/record/target, reverse proxy/TLS, Google project and credential identity, live registry schemas/consumer/lock, source media, model weights, hosted recurring scheduling, and production-release grants.
 - No Google API request, DNS record change, VPS action, live upload, Posting Registry write, `REEL` activation, schedule activation, or social publication occurred.
+
+## V4.3 operational continuation source inventory — 2026-12-08 Asia/Kolkata
+
+- The current V4.3 user instruction is the uploaded `Pasted text.txt`, SHA-256
+  `9e51725d11e0cf047b26462c0f9782770fba45257bcb4fd3a82e26850c7c442a`.
+- The already supplied V3.0 working-copy ZIP remains available and verified at
+  SHA-256 `d6ac144af01ee34380e77ff385fa005876afe7182bc2a0195c10e021c4d53e40`.
+  The V3 recovery ZIP remains available and verified at SHA-256
+  `55c8c90f6fc53f7786499ef26793306cb8e628002e543026c8077e35925033ff`.
+- Exact deployed VPS source/test bundle remains unavailable; expected SHA-256
+  `0ce33e6ae69c74de252d64bb0bbffc7c35281c5e13dfc4bc7781a7ef39d45716`.
+  Separate V3.1 working-copy archive/report filenames and checksums are not
+  recorded by the supplied recovery handoff and were not found in the mounted
+  workspace. The updated Codex API Access Guide referenced in V4.3 is not
+  present in the current repository or attachments. The already supplied V3.0
+  and migration artifacts are not requested again.
+- The canonical JSON file-hash map of the current 64 Python files beneath
+  `src/`, `tests/`, and `scripts/` hashes to
+  `902318f83a080446d597e71c46c21c5f90b680896294366ed4f4161138db28b2`.
+  The same files were locally tested as recorded in
+  `evidence/test_results_v4_3.md`.
+- The independent V4.3 review is recorded in `evidence/independent_review_v4_3.md`.
+  The V4.2 runtime report remains a historical record for published revision 6;
+  this V4.3 checkpoint and report supersede it for current revision 13 checks.
+- Cloud onboarding draft revision 3 is saved with the V4.3 `start_skill` and
+  requires publication. The tool confirmed save; readback confirms the startup
+  instructions but still lists the prior Vault-backed Google variable names.
+  Canonical variable-requirement persistence is therefore unconfirmed, and the
+  published runtime was not changed.

@@ -149,6 +149,7 @@ class ApprovedBatchInputs:
     music_by_style: Mapping[str, str] | None = None
     audio_preparation: AudioPreparationReport | None = None
     approved_audio_doc_text: str = ""
+    approved_script_doc_text: str = ""
     asr_word_timings: Sequence[Mapping[str, Any]] = ()
     asr_timing_basis: str = ""
     subtitle_font_name: str = ""
@@ -205,7 +206,7 @@ class EditRoomController:
         registry: PostingRegistryAdapter | None,
         effect_verifier: ProductionEffectVerifier | None,
         release_verifier: ReleaseVerifier | None = None,
-        max_status_polls: int = 120,
+        max_status_polls: int = 200,
         poll_interval_seconds: float = 5.0,
         sleeper=time_module.sleep,
     ) -> None:
@@ -219,8 +220,9 @@ class EditRoomController:
         missing = [name for name, value in required.items() if value is None]
         if missing:
             raise ControllerBlocked("missing injected capability: " + ", ".join(missing))
-        if max_status_polls <= 0 or not 0 < poll_interval_seconds <= 60:
-            raise ValueError("poll bounds must be positive and interval at most 60 seconds")
+        if (type(max_status_polls) is not int or not 1 <= max_status_polls <= 240
+                or not 0 < poll_interval_seconds <= 60):
+            raise ValueError("poll bounds must be 1-240 polls and an interval from 0 to 60 seconds")
         self._worker = worker
         self._inputs = inputs
         self._drive = drive
@@ -256,6 +258,12 @@ class EditRoomController:
                 batch_id, admitted.content_id, admitted.offer_id,
                 admitted.original_run_date_ist, admitted.target_date, "SKIPPED",
             )
+        admitted = self._wait_until_batch_ready(admitted)
+        if not admitted.eligible:
+            return WorkflowResult(
+                batch_id, admitted.content_id, admitted.offer_id,
+                admitted.original_run_date_ist, admitted.target_date, "SKIPPED",
+            )
 
         approved = self._inputs.load_approved_inputs(batch_id)
         _validate_approved(admitted, approved)
@@ -266,18 +274,6 @@ class EditRoomController:
             raise ControllerBlocked("approved inputs differ from the durable admitted manifest digest")
 
         jobs = admitted.jobs
-        if admitted.status != "READY" or set(jobs) != set(STYLES):
-            # The API's durable resume route recreates missing child receipts
-            # from frozen manifest/date state. Always reread by same batch ID.
-            self._worker.resume_batch(batch_id)
-            admitted = self._worker.get_batch(batch_id)
-            _validate_admitted(batch_id, admitted)
-            _validate_approved(admitted, approved)
-            if _manifest_digest(manifests) != admitted.manifest_sha256:
-                raise ControllerBlocked("resumed batch changed its frozen manifest digest")
-            if admitted.status != "READY" or set(admitted.jobs) != set(STYLES):
-                raise ControllerBlocked("durable batch resume did not restore all four style jobs")
-            jobs = admitted.jobs
 
         frozen_revision = f"{admitted.original_run_date_ist}:{approved.edit_revision}"
         artifact_by_style: dict[str, ArtifactDownload] = {}
@@ -356,6 +352,52 @@ class EditRoomController:
             batch_id, approved.content_id, approved.offer_id,
             admitted.original_run_date_ist, admitted.target_date,
             "PREPARED", media, prepared,
+        )
+
+    def _wait_until_batch_ready(self, admitted: AdmittedBatch) -> AdmittedBatch:
+        """Resume the same durable ID and poll within configured bounds."""
+        assert self._worker is not None
+        batch_id = admitted.batch_id
+        if admitted.status == "READY" and set(admitted.jobs) == set(STYLES):
+            return admitted
+        if not admitted.eligible:
+            return admitted
+        if admitted.status not in {"PENDING", "PARTIAL", "READY"}:
+            raise ControllerBlocked(f"durable batch has unsupported admission state {admitted.status}")
+        for attempt in range(self._max_polls):
+            # Admission is serialized by the worker. Reissuing the same-ID
+            # resume lets a deferred batch claim the slot after another batch
+            # finishes; the endpoint is durable and idempotent.
+            try:
+                self._worker.resume_batch(batch_id)
+            except Exception as exc:
+                raise ControllerBlocked(
+                    f"durable batch {batch_id} could not be resumed ({type(exc).__name__})"
+                ) from None
+            try:
+                current = self._worker.get_batch(batch_id)
+            except Exception as exc:
+                raise ControllerBlocked(
+                    f"durable batch {batch_id} could not be polled ({type(exc).__name__})"
+                ) from None
+            _validate_admitted(batch_id, current)
+            if not current.eligible:
+                return current
+            if current.status == "READY" and set(current.jobs) == set(STYLES):
+                return current
+            if current.status == "PARTIAL":
+                raise ControllerBlocked(
+                    f"durable batch {batch_id} remains PARTIAL after resume; "
+                    "inspect the failed admission before trying again"
+                )
+            if current.status not in {"PENDING", "READY"}:
+                raise ControllerBlocked(
+                    f"durable batch {batch_id} returned unsupported state {current.status}"
+                )
+            if attempt + 1 < self._max_polls:
+                self._sleep(self._poll_interval)
+        raise ControllerBlocked(
+            f"durable batch {batch_id} did not reach READY within the configured poll bound"
         )
 
     def _run_one_serial(

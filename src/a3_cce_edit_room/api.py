@@ -27,6 +27,12 @@ import urllib.parse
 
 from .calendar import IST
 from .dashboard import build_dashboard_summary, render_dashboard_html
+from .v3_media_limits import (
+    MAX_FINAL_OUTPUT_BYTES,
+    MAX_FFMPEG_STAGE_SECONDS,
+    MAX_HTTP_REQUEST_SECONDS,
+    JOB_PREFLIGHT_VALIDATION_VERSION,
+)
 
 
 MAX_BODY = 1_048_576
@@ -41,12 +47,35 @@ ASSET_PATH = re.compile(r"^/v1/assets/([A-Za-z0-9][A-Za-z0-9_.-]{0,127})/([A-Za-
 ASSET_LOCK = threading.Lock()
 
 
+def _route_log_label(path: str) -> str:
+    """Return a route template without content IDs, filenames or query data."""
+    route = path.split("?", 1)[0].split("#", 1)[0] if isinstance(path, str) else ""
+    if route in {"/health", "/v1/status", "/v1/manifests/validate", "/v1/batches",
+                 "/", "/dashboard", "/v1/dashboard-summary"}:
+        return route
+    if ASSET_PATH.fullmatch(route):
+        return "/v1/assets/{content_id}/{filename}"
+    if BATCH_RESUME_PATH.fullmatch(route):
+        return "/v1/batches/{batch_id}/resume"
+    if BATCH_ID_PATH.fullmatch(route):
+        return "/v1/batches/{batch_id}"
+    if RETRY_PATH.fullmatch(route):
+        return "/v1/jobs/{job_id}/stages/{stage}/retry"
+    if RUN_PATH.fullmatch(route):
+        return "/v1/jobs/{job_id}/run"
+    if ARTIFACT_PATH.fullmatch(route):
+        return "/v1/jobs/{job_id}/artifact"
+    if JOB_PATH.fullmatch(route):
+        return "/v1/jobs/{job_id}"
+    return "<unmatched>"
+
+
 def _asset_ingest_limits() -> tuple[int, int] | None:
-    """Return valid configured asset limits, enforcing the public hard ceiling."""
+    """Return usable per-file/store limits under the immutable 128 MiB cap."""
     try:
         max_file = int(os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES", "0"))
         max_store = int(os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES", "0"))
-    except (TypeError, ValueError):
+    except ValueError:
         return None
     if (max_file <= 0 or max_store <= 0 or max_file > max_store
             or max_file > MAX_ASSET_UPLOAD_BYTES):
@@ -159,33 +188,27 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestDeadlineExceeded
         self.connection.settimeout(min(self.server.request_timeout_seconds, remaining))
 
+    def _safe_log(self, result: str) -> None:
+        # Never format BaseHTTPRequestHandler arguments: parse errors may embed
+        # an attacker-controlled request target or other raw request text.
+        command = getattr(self, "command", "")
+        method = command if command in {"GET", "POST"} else "<invalid-method>"
+        label = _route_log_label(getattr(self, "path", ""))
+        print(f"{self.log_date_time_string()} {method} {label} {result}")
+
+    def log_request(self, code: Any = "-", size: Any = "-") -> None:
+        try:
+            status = int(code)
+        except (TypeError, ValueError):
+            status = 0
+        self._safe_log(str(status) if 100 <= status <= 599 else "-")
+
+    def log_error(self, fmt: str, *args: Any) -> None:
+        self._safe_log("ERR")
+
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Log only known route templates; IDs, filenames, query strings, and
-        # arbitrary unknown paths can contain user or customer data.
-        path = urllib.parse.urlsplit(self.path).path
-        if path in {"/", "/dashboard", "/health", "/v1/status",
-                    "/v1/dashboard-summary", "/v1/manifests/validate",
-                    "/v1/batches"}:
-            route = path
-        elif JOB_PATH.fullmatch(path):
-            route = "/v1/jobs/{job_id}"
-        elif RUN_PATH.fullmatch(path):
-            route = "/v1/jobs/{job_id}/run"
-        elif RETRY_PATH.fullmatch(path):
-            route = "/v1/jobs/{job_id}/stages/{stage}/retry"
-        elif ARTIFACT_PATH.fullmatch(path):
-            route = "/v1/jobs/{job_id}/artifact"
-        elif BATCH_ID_PATH.fullmatch(path):
-            route = "/v1/batches/{batch_id}"
-        elif BATCH_RESUME_PATH.fullmatch(path):
-            route = "/v1/batches/{batch_id}/resume"
-        elif ASSET_PATH.fullmatch(path):
-            route = "/v1/assets/{content_id}/{filename}"
-        else:
-            route = "<unmatched>"
-        method = self.command if self.command in {"GET", "POST", "HEAD"} else "<method>"
-        status = str(args[1]) if len(args) > 1 and str(args[1]).isdigit() else "-"
-        print(f"{self.log_date_time_string()} {method} {route} {status}")
+        # Suppress raw formatted messages; log_request/log_error are sanitized.
+        return
 
     def _json(self, status: int, payload: dict[str, Any], *,
               enforce_deadline: bool = True) -> None:
@@ -334,8 +357,7 @@ class Handler(BaseHTTPRequestHandler):
                 capabilities.extend(["four_style_batch_job_submission", "job_status", "render_execution",
                                      "safe_failed_stage_retry", "four_style_batch_admission",
                                      "verified_artifact_download"])
-                upload_ready = _asset_ingest_limits() is not None
-                if upload_ready:
+                if _asset_ingest_limits() is not None:
                     capabilities.append("bounded_digest_verified_asset_ingest")
             self._json(200, {
                 "service": "a3-cce-edit-room",
@@ -430,19 +452,23 @@ class Handler(BaseHTTPRequestHandler):
                     or not isinstance(payload["edit_revision"], str)):
                 self._json(400, {"error": "invalid_batch_submission"})
                 return
-            from .batch import BatchContractError, BatchInterrupted, admit_batch
+            from .batch import (BatchContractError, begin_batch_admission,
+                                mark_batch_admission_pending)
             try:
-                admission = admit_batch(runner, payload["manifests"],
-                                        run_at=_admission_now(),
-                                        edit_revision=payload["edit_revision"])
-            except BatchInterrupted as exc:
-                self._json(503, {"error": "batch_admission_incomplete",
-                                 "batch_id": exc.batch_id,
-                                 "resume_path": f"/v1/batches/{exc.batch_id}/resume"})
-                return
+                admission = begin_batch_admission(
+                    runner, payload["manifests"], run_at=_admission_now(),
+                    edit_revision=payload["edit_revision"],
+                )
             except (ValueError, BatchContractError) as exc:
                 self._json(422, {"error": "batch_admission_rejected", "detail": str(exc)[:300]})
                 return
+            if admission.eligible and admission.status == "PARTIAL":
+                mark_batch_admission_pending(runner, admission.batch_id)
+                admission = type(admission)(
+                    admission.batch_id, admission.content_id, admission.offer_id,
+                    admission.original_run_date_ist, admission.target_date,
+                    admission.eligible, admission.reason, (), "PENDING",
+                )
             self._json(200 if not admission.eligible else 202, {
                 "batch_id": admission.batch_id,
                 "content_id": admission.content_id,
@@ -453,7 +479,10 @@ class Handler(BaseHTTPRequestHandler):
                 "reason": admission.reason,
                 "jobs": [{"job_id": job["job_id"], "state": job["state"]}
                          for job in admission.jobs],
+                "status": admission.status,
             })
+            if admission.eligible:
+                _queue_batch_admission(self.server, runner, admission.batch_id)
             return
 
         resume_match = BATCH_RESUME_PATH.fullmatch(self.path)
@@ -462,32 +491,24 @@ class Handler(BaseHTTPRequestHandler):
             if runner is None:
                 self._json(503, {"error": "render_worker_not_configured"})
                 return
-            from .batch import BatchContractError, BatchInterrupted, resume_batch
+            from .batch import (BatchContractError, get_batch,
+                                mark_batch_admission_pending)
             batch_id = resume_match.group(1)
             try:
-                admission = resume_batch(runner, batch_id)
+                admission = get_batch(runner, batch_id, refresh_children=False)
             except KeyError:
                 self._json(404, {"error": "batch_not_found"})
-                return
-            except BatchInterrupted as exc:
-                self._json(503, {"error": "batch_admission_incomplete",
-                                 "batch_id": exc.batch_id,
-                                 "resume_path": f"/v1/batches/{exc.batch_id}/resume"})
                 return
             except BatchContractError as exc:
                 self._json(409, {"error": "batch_resume_rejected", "detail": str(exc)[:300]})
                 return
-            self._json(200 if not admission.eligible else 202, {
-                "batch_id": admission.batch_id,
-                "content_id": admission.content_id,
-                "offer_id": admission.offer_id,
-                "original_run_date_ist": admission.original_run_date_ist,
-                "target_date": admission.target_date,
-                "eligible": admission.eligible,
-                "reason": admission.reason,
-                "jobs": list(admission.jobs),
-                "status": admission.status,
-            })
+            if not admission["eligible"]:
+                self._json(200, {"batch_id": batch_id, "status": admission["status"]})
+                return
+            mark_batch_admission_pending(runner, batch_id)
+            admission["status"] = "PENDING"
+            self._json(202, {"batch_id": batch_id, "status": admission["status"]})
+            _queue_batch_admission(self.server, runner, batch_id)
             return
 
         if (RUN_PATH.fullmatch(self.path) is None
@@ -572,11 +593,11 @@ class Handler(BaseHTTPRequestHandler):
         if ".." in content_id or ".." in filename:
             self._json(400, {"error": "invalid_asset_name"})
             return
-        configured_limits = _asset_ingest_limits()
-        if configured_limits is None:
+        limits = _asset_ingest_limits()
+        if limits is None:
             self._json(503, {"error": "asset_ingest_not_configured"})
             return
-        max_file, max_store = configured_limits
+        max_file, max_store = limits
         if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/octet-stream":
             self._json(415, {"error": "application_octet_stream_required"})
             return
@@ -680,6 +701,9 @@ class Handler(BaseHTTPRequestHandler):
         return digest.hexdigest()
 
     def _send_artifact(self, runner: Any, receipt: dict[str, Any]) -> None:
+        if receipt.get("preflight_validation_version") != JOB_PREFLIGHT_VALIDATION_VERSION:
+            self._json(409, {"error": "current_v3_preflight_not_proven"})
+            return
         if receipt.get("state") != "SUCCEEDED":
             self._json(409, {"error": "render_not_accepted", "state": receipt.get("state")})
             return
@@ -758,12 +782,14 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     request_timeout_seconds = 60
 
     def __init__(self, server_address: tuple[str, int], handler_class: type[BaseHTTPRequestHandler],
-                 *, total_request_timeout_seconds: int = 900):
+                 *, total_request_timeout_seconds: int = MAX_HTTP_REQUEST_SECONDS):
         if (type(total_request_timeout_seconds) is not int
-                or not 1 <= total_request_timeout_seconds <= 7200):
-            raise ValueError("total request timeout must be 1 to 7200 seconds")
+                or not 1 <= total_request_timeout_seconds <= MAX_HTTP_REQUEST_SECONDS):
+            raise ValueError("total request timeout must be 1 to 120 seconds")
         self.total_request_timeout_seconds = total_request_timeout_seconds
         self._request_slots = threading.BoundedSemaphore(self.max_handlers)
+        self._batch_admission_lock = threading.Lock()
+        self._batch_admission_active: set[str] = set()
         super().__init__(server_address, handler_class)
 
     def get_request(self) -> tuple[socket.socket, Any]:
@@ -803,11 +829,14 @@ def _configured_runner() -> tuple[Any, int] | None:
         raise SystemExit("configure EDIT_ROOM_STATE_PATH, EDIT_ROOM_ASSET_ROOT, and "
                          "EDIT_ROOM_OUTPUT_ROOT together")
     try:
-        stage_timeout = int(os.environ.get("EDIT_ROOM_STAGE_TIMEOUT_SECONDS", "900"))
-        max_output_bytes = int(os.environ.get("EDIT_ROOM_MAX_OUTPUT_BYTES", "536870912"))
+        stage_timeout = int(os.environ.get(
+            "EDIT_ROOM_STAGE_TIMEOUT_SECONDS", str(MAX_FFMPEG_STAGE_SECONDS)))
+        max_output_bytes = int(os.environ.get(
+            "EDIT_ROOM_MAX_OUTPUT_BYTES", str(MAX_FINAL_OUTPUT_BYTES)))
         max_output_store_bytes = int(os.environ.get("EDIT_ROOM_MAX_OUTPUT_STORE_BYTES",
                                                     str(17_179_869_184)))
-        request_timeout = int(os.environ.get("EDIT_ROOM_MAX_REQUEST_SECONDS", "900"))
+        request_timeout = int(os.environ.get(
+            "EDIT_ROOM_MAX_REQUEST_SECONDS", str(MAX_HTTP_REQUEST_SECONDS)))
     except ValueError:
         raise SystemExit("render timeout and output-byte caps must be integers") from None
     from .jobs import JobRunner
@@ -819,6 +848,42 @@ def _configured_runner() -> tuple[Any, int] | None:
     return runner, request_timeout
 
 
+def _queue_batch_admission(server: Any, runner: Any, batch_id: str) -> None:
+    """Run child receipt creation after the durable batch ID is sent to caller."""
+    lock = getattr(server, "_batch_admission_lock", None)
+    active = getattr(server, "_batch_admission_active", None)
+    if lock is None or active is None:
+        return
+    with lock:
+        # Media probing can decode all 24 source clips. Keep admission work
+        # serialized per server; a durable PENDING batch can be resumed again
+        # after the active admission releases this slot.
+        if batch_id in active or active:
+            return
+        active.add(batch_id)
+
+    def work() -> None:
+        try:
+            from .batch import mark_batch_admission_failed, resume_batch
+            resume_batch(runner, batch_id)
+        except Exception as exc:
+            try:
+                from .batch import mark_batch_admission_failed
+                mark_batch_admission_failed(runner, batch_id, type(exc).__name__)
+            except Exception:
+                pass
+        finally:
+            with lock:
+                active.discard(batch_id)
+
+    worker = threading.Thread(target=work, name="edit-room-batch-admission", daemon=True)
+    try:
+        worker.start()
+    except RuntimeError:
+        with lock:
+            active.discard(batch_id)
+
+
 def main() -> None:
     if len(os.environ.get("EDIT_ROOM_API_TOKEN", "")) < 32:
         raise SystemExit("EDIT_ROOM_API_TOKEN must be configured with at least 32 characters")
@@ -827,7 +892,8 @@ def main() -> None:
     port = int(os.environ.get("EDIT_ROOM_PORT", "8780"))
     configured = _configured_runner()
     if configured is None:
-        runner, request_timeout = None, int(os.environ.get("EDIT_ROOM_MAX_REQUEST_SECONDS", "900"))
+        runner, request_timeout = None, int(os.environ.get(
+            "EDIT_ROOM_MAX_REQUEST_SECONDS", str(MAX_HTTP_REQUEST_SECONDS)))
     else:
         runner, request_timeout = configured
     server = BoundedThreadingHTTPServer((bind, port), Handler,

@@ -271,8 +271,8 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
     height = export.get("height")
     fps = export.get("fps")
     _need(width == 1080 and height == 1920,
-          "export must use approved 1080x1920 vertical output pending consumer confirmation")
-    _need(fps == 30, "export.fps must be 30 pending consumer confirmation")
+          "export must use Owner-approved V3 output size 1080x1920")
+    _need(fps == 30, "export.fps must match the Owner-approved V3 30 FPS output")
 
     return {
         "content_id": content_id,

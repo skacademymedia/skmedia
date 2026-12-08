@@ -5,15 +5,20 @@ description: Safely prepare and render approved CCE short-form videos through th
 
 # A3 CCE Edit Room
 
-This skill was updated for mission V1.4 on 2026-12-06 Asia/Kolkata. Read the
-V1.4 deployment and dependency-resolution report and current checkpoint before
-any continued work.
+This local skill package was recovered from V3.0 and reconciled through the
+V4.3 continuation on 2026-12-08 Asia/Kolkata. Read the current operational
+acceptance report, mission checkpoint and test evidence before live work.
+Executor skill discovery is not registered; do not claim this local file is
+permanently installed.
 
-Use this skill only with the approved source registries, a qualified hosted
-controller identity, and the dedicated Edit Room worker. The checkout contains
-local adapters but no qualified live registry schema, Drive identity, worker
-endpoint, or production release binding. Stop before live external effects until
-those current contracts and access paths are verified.
+Use this skill only with approved source registries, a qualified hosted controller
+identity, and the dedicated Edit Room worker. The active published Cloud
+revision is 13; the token binding is present, but the injected worker URL is not
+a valid HTTPS origin and protected status returns 401. Canonical CCE OAuth
+bindings are absent and the currently granted token scopes do not qualify for
+CCE. Stop before live external
+effects until worker authentication, OAuth, approval mappings and release
+contracts are verified.
 
 ## Contract
 
@@ -34,13 +39,30 @@ those current contracts and access paths are verified.
 ## Safe procedure
 
 1. Read `MISSION_CHECKPOINT.md`,
-   `A3_CCE_EDIT_ROOM_VPS_DEPLOYMENT_AND_DEPENDENCY_RESOLUTION_REPORT_V1.4.md`,
-   and `evidence/blockers.md`.
+   `A3_CCE_EDIT_ROOM_FINAL_OPERATIONAL_ACCEPTANCE_REPORT_V4.3.md`, and
+   `evidence/test_results_v4_3.md`. Treat V3 recovery artifacts as inputs, not
+   current runtime evidence.
 2. Reconcile all prior job receipts and uncertain upload, registry or render
    effects before retrying anything. Preserve the original admitted run date.
-3. Verify the exact source registry headers, content/style identities, all 24
-   approved clips, six occupied positions per style, narration, Script, Audio
-   Doc, SEO and approved caption. Hold if a mapping or field is missing.
+3. Read the exact CCE header row and content-specific 32-position range through
+   `ReadOnlyGoogleWorkspace`. Build `CceMediaSchema` from the live headers and
+   the Owner-verified semantic mapping. `CceMediaRegistryReader` must re-read
+   the spreadsheet identity, tab and exact header row before it returns a sealed
+   slot map. Require four styles, eight physical positions per style, six
+   explicit occupied positions, two explicit blanks, and 24 unique source file
+   IDs. Read Script, Audio Doc, SEO and caption sources through approved,
+   read-only mappings. `CceApprovedInputProvider` composes the injected semantic
+   source, verified media reader/ingestor, explicit edit recipes, narration,
+   Script Doc, Audio Doc, timings and caption inputs into the existing controller
+   handoff. Its current qualification is synthetic only: live schemas,
+   permissions, approval evidence, source mappings and destination contracts
+   still require Owner confirmation. Hold if a mapping, approval reference or
+   field is missing.
+   `DriveSourceIngestor` accepts only records produced by the verified slot map.
+   Select an Owner-approved Drive media scope explicitly. It checks current
+   download permission and source identity, enforces file/store caps, verifies
+   hashes, and writes a content-bound receipt. Do not infer approval from a
+   spreadsheet URL or filename.
 4. Prepare one shared narration with the pinned Silero VAD path. It protects
    model-detected speech intervals while FFmpeg trims low-volume gaps. VAD does
    not establish spoken-word completeness. Align recognized word times against the
@@ -49,9 +71,20 @@ those current contracts and access paths are verified.
    Keep the prepared PCM output below its configured file cap; a cap hit removes
    the partial temporary WAV and stops the run. The schema 1.2 sidecar records
    the output size and cap. The local validator consumes per-word timestamps from
-   a separately qualified ASR/aligner; the current candidate does not include
-   Tamil-capable ASR or forced alignment. Do not substitute guessed timestamps.
-5. Prepare the shared audio without changing the source, and build four
+   a separately qualified ASR/aligner. `ctc_alignment.align_ctc_words` is a
+   generic Viterbi primitive over supplied normalized frame log probabilities;
+   it does not load weights or perform transcription. It has synthetic-logit
+   tests only. No Tamil/Tanglish model inference, spoken-word completeness or
+   word-time quality is qualified. Do not substitute guessed timestamps.
+5. Enforce the Owner-approved media profile: nominal source 720x1280, maximum
+   source dimensions 1280x1280 and 30 FPS, expected five-second clips with six-second maximum,
+   25 MiB per clip, 24 clips and 600 MiB aggregate source video, narration at
+   most 30 seconds and 20 MiB, final 1080x1920/30 FPS and 100 MiB per reel,
+   one 128 MiB HTTP request, 120-second request deadline, 300-second stage
+   deadline, 900 seconds per reel and one concurrent render. Nominal resolution
+   and expected duration are not hard minimums. Follow the V4.3 acceptance report for any
+   enforcement gap or qualification boundary; do not loosen the approved caps.
+6. Prepare the shared audio without changing the source, and build four
    digest-bound manifests. Worker admission probes each source video and the
    shared narration with bounded `ffprobe`, checks declared trim/duration values
    against measured streams, and records those measurements in the durable
@@ -61,13 +94,13 @@ those current contracts and access paths are verified.
    worker API. Transfer approved assets only to the fixed content folder with
    their SHA-256 header. Never use shell, arbitrary URLs, local paths or Docker
    access from the controller.
-6. Render the four jobs serially; verify output digests, duration, dimensions,
+7. Render the four jobs serially; verify output digests, duration, dimensions,
    encoding, captions, visual continuity and all four styles independently.
-7. Delivery and registry append/release are separately gated effects. Upload
+8. Delivery and registry append/release are separately gated effects. Upload
    each accepted MP4 once, verify downstream download, then prepare exactly 16
    rows. Do not write `REEL` absent recorded release authority and proven safe
    consumer staging/activation. Never modify source registries.
-8. Save evidence and a durable checkpoint. Stop safely on any missing authority,
+9. Save evidence and a durable checkpoint. Stop safely on any missing authority,
    missing business metadata, uncertain side effect, or failed acceptance.
 
 ## Worker API
@@ -87,16 +120,19 @@ unverified. The hosted scheduler, Drive delivery, and Posting Engine writes are
 disabled/unverified until their real integration is qualified. Do not present a
 synthetic fixture or local receipt as production success.
 
-The Cloud worker client uses `EDIT_ROOM_WORKER_URL` and the secret
-`EDIT_ROOM_WORKER_TOKEN`; the VPS worker expects the matching value as
-`EDIT_ROOM_API_TOKEN`. Cloud draft revision 9 is saved but unpublished. Until
-the Owner publishes it and supplies the secure token binding, do not claim Cloud
-to VPS reachability. The original Windows SSH key must not be copied into the
-Cloud environment.
+The Cloud worker client uses `EDIT_ROOM_WORKER_URL` and the secure
+`EDIT_ROOM_WORKER_TOKEN` binding; the VPS worker expects the matching value as
+`EDIT_ROOM_API_TOKEN`. The active binding is ready, but protected status
+currently returns 401. The Owner must securely verify the CCE and VPS values
+match; if they do, inspect gateway Authorization forwarding. Do not request the
+token in chat. The original Windows SSH key must not be copied into the Cloud
+environment.
 
-The current local implementation is not a qualified VPS. The VPS URL, TLS
-identity, authentication binding and hosted controller are not qualified. Do
-not treat a local endpoint as the VPS. After qualification, use only
+The V3.0 working copy is reconciled into this checkout, but the deployed VPS
+source bundle and V3.1 archive remain unavailable. The public URL and TLS
+endpoint are reachable, while authenticated compatibility and hosted controller
+execution remain unqualified. Do not treat health as proof of worker API access.
+After qualification, use only
 `POST /v1/assets/{CONTENT_ID}/{filename}` with an approved file and matching
 SHA-256, `POST /v1/batches`, `GET /v1/batches/{batch_id}`, `POST
 /v1/batches/{batch_id}/resume`, authenticated child job status/run and safe
@@ -109,27 +145,43 @@ arbitrary command execution or open URL fetching. Before VPS use, point Compose
 at pre-created, quota-controlled state, asset and output host paths; Compose
 mounts alone do not enforce disk quotas.
 
-The worker serializes render stages in its single process and enforces a
-configured logical output-store cap, reducing each stage's `-fs` limit to the
-remaining capacity. FFmpeg can overshoot that limit by its final write chunk;
-the host filesystem quota remains the hard boundary and must include persisted
-intermediate files. Configure and benchmark `EDIT_ROOM_MAX_OUTPUT_BYTES`,
-`EDIT_ROOM_MAX_OUTPUT_STORE_BYTES`, `EDIT_ROOM_STAGE_TIMEOUT_SECONDS`, and
-`EDIT_ROOM_MAX_REQUEST_SECONDS` before target use. The API checks its request
-deadline on reads, before dispatch and before responses, in addition to its
-idle socket timeout. An in-flight synchronous bounded probe/database operation
-is not forcibly preempted. Compose requires these values, but cannot select
-safe production limits without the approved workload and host capacity
-measurements.
+The worker serializes render stages in its single process and enforces the
+approved one-render concurrency and output-store bounds. FFmpeg can overshoot a
+logical `-fs` limit by its final write chunk; the host filesystem quota remains
+the hard boundary and must include persisted intermediate files. The approved
+request deadline is 120 seconds, each FFmpeg stage is limited to 300 seconds,
+and a complete reel is limited to 900 seconds. See the V4.3 acceptance report for local code
+coverage and target qualification status. An in-flight synchronous probe or
+database call may not be forcibly preempted.
 
 Batch admission freezes the worker-observed Asia/Kolkata date and D+10 target.
 A skipped Sunday target creates no jobs. Persist the returned batch ID. Use
 the batch status and resume routes after interruption; they retain the original
 date and do not shift the target. Run four style jobs one at a time and preserve
 their receipts through interruptions.
-Google API adapters require current OAuth and schema configuration; source
-registry writes are prohibited, and Posting Engine write/activation is never
-implicit.
+Google API adapters read the CCE-only `EDIT_ROOM_GOOGLE_OAUTH_CLIENT_JSON` and
+`EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON` bindings. The authorized-user JSON
+must match the Web client and carry exactly the four approved CCE scopes.
+Keep the existing `A3_NE_CODEX_*_OAUTH_JSON` bindings unchanged. Current V4.3
+runtime checks found a refreshed Sheets grant with extra Apps Script scopes
+and no Drive/Docs scopes; use the acceptance report before any live work.
+Source registry writes are prohibited, and Posting Engine write/activation is
+never implicit.
+
+For source-media intake, use `CceContentMediaIngestor` only after the Owner has
+confirmed the exact live `CceMediaSchema`, source range, identity and Drive
+read scope. It downloads the 24 occupied slots from the verified 32-position
+map and skips only explicitly blank slots. After interruption, rerun the same
+content intake: completed slots are reused only after matching the current
+row-bound receipt, Drive metadata and local file hashes, plus either a current
+Drive MD5 or an approved SHA-256. Per-slot OS locks serialize intake; a retry
+cleans only recognized flat partial-download staging entries while holding the
+lock. The asset root and existing content/style/slot directories must be owned
+by the runtime UID with mode `0700`; reused files and lock files must be private
+to that UID. If any receipt, file, schema revision or checksum conflicts, stop
+for reconciliation; do not delete or overwrite committed data. A successful
+source intake is not an `ApprovedInputProvider` or production acceptance by
+itself.
 
 ## Reproducibility
 

@@ -1,3 +1,5 @@
+> Historical V4.1 snapshot. The V3.0 working copy has since been supplied and locally reconciled; current runtime, OAuth and missing-artifact status is in [V4.2 source/runtime status](A3_CCE_EDIT_ROOM_V4.2_SOURCE_AND_RUNTIME_STATUS.md).
+
 # A3 CCE Edit Room — V4.1 Runtime, OAuth and Source Status
 
 **Evidence date:** 2026-12-08 (Asia/Kolkata)  

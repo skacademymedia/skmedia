@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -12,6 +13,10 @@ from scripts import google_oauth_authorize as oauth  # noqa: E402
 
 
 class OAuthAuthorizationHelperTests(unittest.TestCase):
+    def test_helper_uses_published_cce_binding_names(self):
+        self.assertEqual(oauth.CLIENT_ENV, "EDIT_ROOM_GOOGLE_OAUTH_CLIENT_JSON")
+        self.assertEqual(oauth.AUTHORIZED_USER_ENV, "EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON")
+
     def test_web_client_must_register_the_exact_loopback_callback(self):
         config = {"web": {
             "client_id": "sample.apps.googleusercontent.com",
@@ -36,8 +41,51 @@ class OAuthAuthorizationHelperTests(unittest.TestCase):
         self.assertEqual(query["code_challenge_method"], ["S256"])
         self.assertEqual(query["access_type"], ["offline"])
         self.assertEqual(query["prompt"], ["consent"])
+        self.assertEqual(query["include_granted_scopes"], ["false"])
         self.assertEqual(query["scope"][0].split(), list(oauth.SCOPES))
         self.assertNotIn("client_secret", query)
+
+    def test_token_verification_uses_actual_audience_and_exact_scopes(self):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+            def read(self, _limit=-1):
+                return json.dumps({
+                    "issued_to": "sample-client",
+                    "scope": " ".join(oauth.SCOPES),
+                }).encode()
+        with patch.object(oauth.urllib.request, "urlopen", return_value=Response()) as opened:
+            oauth._verify_access_token("synthetic-access-token", "sample-client")
+        request = opened.call_args.args[0]
+        self.assertEqual(urlsplit(request.full_url).query, "")
+        self.assertEqual(request.method, "POST")
+
+    def test_token_verification_rejects_actual_extra_scope(self):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+            def read(self, _limit=-1):
+                scopes = (*oauth.SCOPES, "https://www.googleapis.com/auth/script.projects")
+                return json.dumps({"issued_to": "sample-client", "scope": " ".join(scopes)}).encode()
+        with patch.object(oauth.urllib.request, "urlopen", return_value=Response()):
+            with self.assertRaisesRegex(oauth.OAuthSetupError, "exact required CCE scopes"):
+                oauth._verify_access_token("synthetic-access-token", "sample-client")
+
+    def test_token_exchange_rejects_unapproved_extra_scopes(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+            def read(self, _limit=-1):
+                return json.dumps({
+                    "access_token": "synthetic-access-token",
+                    "refresh_token": "synthetic-refresh-token",
+                    "scope": " ".join((*oauth.SCOPES, "https://www.googleapis.com/auth/script.projects")),
+                }).encode()
+        with patch.object(oauth.urllib.request, "urlopen", return_value=Response()):
+            with self.assertRaisesRegex(oauth.OAuthSetupError, "required scope"):
+                oauth._exchange_code("synthetic-code", "synthetic-verifier", "client", "secret")
 
     def test_credential_file_is_new_private_authorized_user_json(self):
         with tempfile.TemporaryDirectory() as directory:

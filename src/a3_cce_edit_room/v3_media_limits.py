@@ -1,0 +1,23 @@
+"""Authoritative media and runtime ceilings from the V3 Owner mission.
+
+The nominal 720x1280 source size is not a hard acceptance requirement; only
+the maximum dimensions below are enforced against measured media facts.
+"""
+
+MIB = 1024 * 1024
+
+MAX_CLIP_BYTES = 25 * MIB
+MAX_AGGREGATE_CLIP_BYTES = 600 * MIB
+MAX_NARRATION_BYTES = 20 * MIB
+MAX_CLIP_WIDTH = 1280
+MAX_CLIP_HEIGHT = 1280
+MAX_CLIP_FPS = 30.0
+MAX_CLIP_DURATION_SECONDS = 6.0
+MAX_NARRATION_DURATION_SECONDS = 30.0
+MAX_FINAL_OUTPUT_BYTES = 100 * MIB
+
+MAX_HTTP_REQUEST_SECONDS = 120
+MAX_HTTP_REQUEST_BODY_BYTES = 128 * MIB
+MAX_FFMPEG_STAGE_SECONDS = 300
+MAX_RENDER_SECONDS = 900
+JOB_PREFLIGHT_VALIDATION_VERSION = 1

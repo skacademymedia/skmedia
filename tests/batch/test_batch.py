@@ -4,10 +4,12 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "render"))
 
+import a3_cce_edit_room.batch as batch_module
 from a3_cce_edit_room.batch import (BatchContractError, BatchInterrupted, admit_batch,
                                     resume_batch, validate_batch_manifests)
 from a3_cce_edit_room.calendar import IST, STYLES
@@ -80,6 +82,41 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(skipped.reason, "target_date_is_sunday")
             self.assertEqual(skipped.jobs, ())
             self.assertEqual(len(runner.calls), before)
+
+    def test_worker_batch_checks_aggregate_clip_bytes_before_creating_receipts(self):
+        class Runner:
+            def __init__(self, state_path, asset_root):
+                self.state_path = state_path
+                self.asset_root = asset_root
+                self.calls = []
+
+            def create_or_get(self, manifest, *, edit_revision):
+                self.calls.append(manifest["style_id"])
+                return {"job_id": manifest["style_id"], "state": "PENDING"}
+
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            asset_root = base / "assets"
+            asset_root.mkdir()
+            manifests = fixture_batch()
+            for manifest in manifests:
+                manifest["shared_media"]["audio"]["path"] = "FIXTURE_001/audio/shared.wav"
+            for manifest in manifests:
+                for slot in manifest["slots"]:
+                    if slot["occupied"]:
+                        asset = asset_root / slot["clip"]["path"]
+                        asset.parent.mkdir(parents=True, exist_ok=True)
+                        asset.write_bytes(b"x")
+            narration = asset_root / manifests[0]["shared_media"]["audio"]["path"]
+            narration.parent.mkdir(parents=True, exist_ok=True)
+            narration.write_bytes(b"audio")
+            runner = Runner(base / "jobs.sqlite3", asset_root)
+            with patch.object(batch_module, "MAX_AGGREGATE_CLIP_BYTES", 23):
+                with self.assertRaisesRegex(BatchContractError, "600 MiB"):
+                    admit_batch(runner, manifests,
+                                run_at=datetime(2026, 12, 5, 10, 0, tzinfo=IST),
+                                edit_revision="edit-r1")
+            self.assertEqual(runner.calls, [])
 
     def test_interrupted_admission_resumes_with_frozen_original_date(self):
         class Runner:

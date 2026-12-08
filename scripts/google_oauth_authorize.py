@@ -24,16 +24,19 @@ from typing import Any
 
 
 CLIENT_ENV = "EDIT_ROOM_GOOGLE_OAUTH_CLIENT_JSON"
+AUTHORIZED_USER_ENV = "EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON"
 CALLBACK_URI = "http://localhost:8765/oauth2/callback"
 CALLBACK_HOST = "127.0.0.1"
 CALLBACK_PORT = 8765
 CALLBACK_PATH = "/oauth2/callback"
 AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
+TOKENINFO_ENDPOINT = "https://oauth2.googleapis.com/tokeninfo"
 
 SCOPES = (
     "https://www.googleapis.com/auth/spreadsheets",
-    "https://www.googleapis.com/auth/drive.metadata.readonly",
+    "https://www.googleapis.com/auth/documents.readonly",
+    "https://www.googleapis.com/auth/drive.readonly",
     "https://www.googleapis.com/auth/drive.file",
 )
 
@@ -80,7 +83,7 @@ def _authorization_url(client_id: str, state: str, verifier: str) -> str:
         "scope": " ".join(SCOPES),
         "access_type": "offline",
         "prompt": "consent",
-        "include_granted_scopes": "true",
+        "include_granted_scopes": "false",
         "state": state,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
@@ -165,7 +168,7 @@ def _exchange_code(code: str, verifier: str, client_id: str, client_secret: str)
     if not isinstance(result.get("access_token"), str) or not result["access_token"]:
         raise OAuthSetupError("Google did not issue an access token")
     granted = set(result.get("scope", " ".join(SCOPES)).split())
-    if not set(SCOPES) <= granted:
+    if granted != set(SCOPES):
         raise OAuthSetupError("The consent response did not grant every required scope")
     return result
 
@@ -213,6 +216,40 @@ def _write_credentials(path_value: str, client_id: str, client_secret: str, refr
     return path
 
 
+def _verify_access_token(access_token: str, client_id: str) -> None:
+    """Check Google's actual token audience and scopes without URL token leakage."""
+    form = urllib.parse.urlencode({"access_token": access_token}).encode("ascii")
+    request = urllib.request.Request(
+        TOKENINFO_ENDPOINT,
+        data=form,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read(64 * 1024 + 1)
+            if response.status != 200:
+                raise OAuthSetupError("Google token verification failed")
+    except urllib.error.HTTPError as exc:
+        raise OAuthSetupError(f"Google token verification failed with HTTP {exc.code}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise OAuthSetupError(f"Google token verification transport failed ({type(exc).__name__})") from None
+    if len(raw) > 64 * 1024:
+        raise OAuthSetupError("Google token verification response exceeded the size limit")
+    try:
+        info = json.loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise OAuthSetupError("Google token verification returned invalid JSON") from None
+    if not isinstance(info, dict):
+        raise OAuthSetupError("Google token verification returned an invalid response")
+    audience = info.get("issued_to") or info.get("aud")
+    if not isinstance(audience, str) or not secrets.compare_digest(audience, client_id):
+        raise OAuthSetupError("Google token audience does not match the CCE OAuth client")
+    actual_scopes = info.get("scope")
+    if not isinstance(actual_scopes, str) or set(actual_scopes.split()) != set(SCOPES):
+        raise OAuthSetupError("Google did not grant the exact required CCE scopes")
+
+
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="new credential file path inside a private mode-0700 directory")
@@ -251,9 +288,10 @@ def main() -> int:
         raise OAuthSetupError("Google authorization timed out")
 
     token_response = _exchange_code(server.auth_code, verifier, client_id, client_secret)
+    _verify_access_token(token_response["access_token"], client_id)
     result = _write_credentials(args.output, client_id, client_secret, token_response["refresh_token"])
     print(f"Authorized-user credential created with mode 0600 at {result}.")
-    print("Store the file contents securely as EDIT_ROOM_GOOGLE_AUTHORIZED_USER_JSON; never send them in chat.")
+    print(f"Store the file contents securely as {AUTHORIZED_USER_ENV}; never send them in chat.")
     return 0
 
 

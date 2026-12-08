@@ -6,14 +6,21 @@ import hashlib
 import json
 import os
 import sqlite3
+import stat
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, time
 from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any, Mapping, Sequence
 
 from .calendar import IST, STYLES, CalendarContractError, decide_target
 from .render import ManifestError, validate_manifest
+from .v3_media_limits import (
+    MAX_AGGREGATE_CLIP_BYTES,
+    MAX_CLIP_BYTES,
+    MAX_NARRATION_BYTES,
+)
 
 
 class BatchContractError(ValueError):
@@ -223,6 +230,68 @@ def validate_batch_manifests(manifests: Sequence[Mapping[str, Any]]) -> tuple[di
     return ordered_raw
 
 
+def _validate_batch_asset_size_limits(runner: Any,
+                                      manifests: Sequence[Mapping[str, Any]]) -> None:
+    """Measure V3 byte ceilings before durable batch or child admission."""
+    configured_root = getattr(runner, "asset_root", None)
+    if configured_root is None:
+        # Lightweight admission fakes have no filesystem. The production
+        # JobRunner always supplies an already verified private asset root.
+        return
+    try:
+        root = Path(configured_root).resolve(strict=True)
+        if not root.is_dir():
+            raise OSError("asset root is not a directory")
+    except (OSError, TypeError, ValueError):
+        raise BatchContractError("worker asset root is unavailable for batch size preflight") from None
+
+    def measured_size(reference: Any, label: str) -> int:
+        if not isinstance(reference, str) or not reference:
+            raise BatchContractError(f"{label} asset path is invalid")
+        rel = PurePosixPath(reference)
+        if (rel.is_absolute() or "\\" in reference or ":" in reference
+                or not rel.parts or any(part in {"", ".", ".."} for part in rel.parts)):
+            raise BatchContractError(f"{label} asset path is unsafe")
+        path = root
+        try:
+            for part in rel.parts:
+                path = path / part
+                info = path.lstat()
+                if stat.S_ISLNK(info.st_mode):
+                    raise BatchContractError(f"{label} asset path contains a symlink")
+            resolved = path.resolve(strict=True)
+            info = path.lstat()
+        except BatchContractError:
+            raise
+        except OSError:
+            raise BatchContractError(f"{label} asset is missing or unreadable") from None
+        if (resolved != path or not resolved.is_relative_to(root)
+                or not stat.S_ISREG(info.st_mode) or info.st_size <= 0):
+            raise BatchContractError(f"{label} asset is not a regular file under the worker asset root")
+        return info.st_size
+
+    total_clip_bytes = 0
+    seen_clips: set[str] = set()
+    for manifest in manifests:
+        for slot in manifest["slots"]:
+            if not slot["occupied"]:
+                continue
+            reference = slot["clip"]["path"]
+            size = measured_size(reference, f"{slot['slot_id']} clip")
+            if size > MAX_CLIP_BYTES:
+                raise BatchContractError("clip exceeds the V3 25 MiB per-clip limit")
+            normalized = PurePosixPath(reference).as_posix()
+            if normalized not in seen_clips:
+                seen_clips.add(normalized)
+                total_clip_bytes += size
+    if len(seen_clips) != 24 or total_clip_bytes > MAX_AGGREGATE_CLIP_BYTES:
+        raise BatchContractError("aggregate 24-clip source size exceeds the V3 600 MiB limit")
+
+    audio = manifests[0]["shared_media"]["audio"]["path"]
+    if measured_size(audio, "shared narration") > MAX_NARRATION_BYTES:
+        raise BatchContractError("shared narration exceeds the V3 20 MiB limit")
+
+
 def _admission(runner: Any, ordered: Sequence[Mapping[str, Any]], *,
                run_date: str, target_date: str, eligible: bool,
                reason: str, edit_revision: str, batch_id: str) -> BatchAdmission:
@@ -247,13 +316,9 @@ def _admission(runner: Any, ordered: Sequence[Mapping[str, Any]], *,
                           True, reason, jobs, latest["status"])
 
 
-def admit_batch(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
-                run_at: datetime, edit_revision: str) -> BatchAdmission:
-    """Persist the admitted date and four child receipts before returning.
-
-    The caller must retain ``batch_id``. A later recovery uses ``resume_batch``
-    to recover the frozen original date and manifest bytes from the worker ledger.
-    """
+def begin_batch_admission(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
+                          run_at: datetime, edit_revision: str) -> BatchAdmission:
+    """Persist and return a durable batch ID without creating child jobs."""
     if not isinstance(edit_revision, str) or not edit_revision.strip():
         raise BatchContractError("edit_revision is required")
     ordered = validate_batch_manifests(manifests)
@@ -261,6 +326,8 @@ def admit_batch(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
         decision = decide_target(run_at)
     except CalendarContractError as exc:
         raise BatchContractError(str(exc)) from exc
+    if decision.eligible:
+        _validate_batch_asset_size_limits(runner, ordered)
     content_id = ordered[0]["content_id"]
     offer_id = ordered[0]["offer_id"]
     manifests_json = _canonical(list(ordered))
@@ -275,7 +342,7 @@ def admit_batch(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
     }
     batch_id = "erb-" + hashlib.sha256(_canonical(identity).encode("utf-8")).hexdigest()[:32]
     ledger = _BatchLedger(runner)
-    ledger.record({
+    stored = ledger.record({
         "batch_id": batch_id,
         "content_id": content_id,
         "offer_id": offer_id,
@@ -290,21 +357,51 @@ def admit_batch(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
     })
     if not decision.eligible:
         ledger.set_status(batch_id, "SKIPPED", decision.reason)
-        return BatchAdmission(batch_id, content_id, offer_id,
-                              decision.original_run_date_ist.isoformat(),
-                              decision.target_date.isoformat(), False,
-                              decision.reason, (), "SKIPPED")
-    return _admission(runner, ordered,
-                      run_date=decision.original_run_date_ist.isoformat(),
-                      target_date=decision.target_date.isoformat(), eligible=True,
-                      reason="eligible", edit_revision=edit_revision, batch_id=batch_id)
+        stored = ledger.get(batch_id)
+    jobs = tuple(stored["jobs"].get(style) for style in STYLES
+                 if style in stored["jobs"])
+    return BatchAdmission(
+        batch_id, content_id, offer_id,
+        decision.original_run_date_ist.isoformat(), decision.target_date.isoformat(),
+        decision.eligible, decision.reason, jobs, stored["status"],
+    )
 
 
-def get_batch(runner: Any, batch_id: str) -> Mapping[str, Any]:
+def admit_batch(runner: Any, manifests: Sequence[Mapping[str, Any]], *,
+                run_at: datetime, edit_revision: str) -> BatchAdmission:
+    """Persist a batch and synchronously create all four child receipts.
+
+    HTTP handlers use :func:`begin_batch_admission` and schedule
+    :func:`resume_batch` asynchronously so they can return the durable ID first.
+    """
+    started = begin_batch_admission(
+        runner, manifests, run_at=run_at, edit_revision=edit_revision,
+    )
+    if not started.eligible:
+        return started
+    return resume_batch(runner, started.batch_id)
+
+
+def mark_batch_admission_failed(runner: Any, batch_id: str,
+                                error_code: str) -> None:
+    """Leave a durable, retryable partial receipt after a worker-thread error."""
+    safe_code = error_code if error_code.isidentifier() else "AdmissionWorkerError"
+    _BatchLedger(runner).set_status(batch_id, "PARTIAL", safe_code[:80])
+
+
+def mark_batch_admission_pending(runner: Any, batch_id: str) -> None:
+    """Mark an eligible admission active before returning an async resume receipt."""
+    ledger = _BatchLedger(runner)
+    record = ledger.get(batch_id)
+    if record["eligible"] and record["status"] in {"PENDING", "PARTIAL"}:
+        ledger.set_status(batch_id, "PENDING")
+
+
+def get_batch(runner: Any, batch_id: str, *, refresh_children: bool = True) -> Mapping[str, Any]:
     """Read a durable batch receipt and refresh any known child job states."""
     ledger = _BatchLedger(runner)
     value = ledger.get(batch_id)
-    if value["eligible"]:
+    if value["eligible"] and refresh_children:
         for style, stored in tuple(value["jobs"].items()):
             try:
                 receipt = runner.status(stored["job_id"])
@@ -355,6 +452,7 @@ def resume_batch(runner: Any, batch_id: str) -> BatchAdmission:
         raise BatchContractError("persisted original run date no longer satisfies admission rules") from exc
     if decision.target_date.isoformat() != record["target_date"]:
         raise BatchContractError("persisted D+10 target date does not match the batch receipt")
+    _validate_batch_asset_size_limits(runner, ordered)
     return _admission(runner, ordered,
                       run_date=record["original_run_date"],
                       target_date=record["target_date"], eligible=True,

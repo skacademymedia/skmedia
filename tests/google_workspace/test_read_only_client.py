@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from a3_cce_edit_room.google_workspace import (  # noqa: E402
     DRIVE_SCOPE,
+    DOCS_SCOPE,
     GoogleApplicationDefaultAuth,
     SHEETS_SCOPE,
     GoogleWorkspaceError,
@@ -60,6 +61,30 @@ class ReadOnlyClientTests(unittest.TestCase):
         self.client.drive_file_metadata("file-123")
         self.assertEqual(self.auth.scopes[-1], (DRIVE_SCOPE,))
         self.assertIn("/drive/v3/files/file-123?", self.transport.requests[-1][0])
+
+    def test_google_doc_retrieval_uses_read_only_documents_scope(self):
+        self.transport.response = {
+            "documentId": "doc-123",
+            "body": {"content": [
+                {"paragraph": {"elements": [{"textRun": {"content": "Script line.\n"}}]}},
+                {"table": {"tableRows": [{"tableCells": [
+                    {"content": [{"paragraph": {"elements": [
+                        {"textRun": {"content": "SEO cell\n"}}
+                    ]}}]}
+                ]}]}}
+            ]},
+        }
+        self.assertEqual(self.client.google_doc_text("doc-123"), "Script line.\nSEO cell\n")
+        url, headers, _ = self.transport.requests[-1]
+        self.assertEqual(urlsplit(url).hostname, "docs.googleapis.com")
+        self.assertIn("/v1/documents/doc-123", url)
+        self.assertEqual(self.auth.scopes[-1], (DOCS_SCOPE,))
+        self.assertEqual(headers["Accept"], "application/json")
+
+    def test_google_doc_identity_mismatch_fails_closed(self):
+        self.transport.response = {"documentId": "different", "body": {}}
+        with self.assertRaisesRegex(GoogleWorkspaceError, "different document identity"):
+            self.client.google_doc_text("doc-123")
 
     def test_path_separators_traversal_segments_and_controls_are_rejected(self):
         before = len(self.auth.scopes)

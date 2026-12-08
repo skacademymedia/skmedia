@@ -118,7 +118,7 @@ class JobRunnerTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.assets = self.root / "assets"
         self.outputs = self.root / "out"
-        self.assets.mkdir(mode=0o700)
+        self.assets.mkdir()
         os.chmod(self.assets, 0o700)
         self.outputs.mkdir()
         self.state = self.root / "state" / "jobs.sqlite3"
@@ -130,27 +130,26 @@ class JobRunnerTests(unittest.TestCase):
         self.source_probe_patch.start()
         self.addCleanup(self.source_probe_patch.stop)
 
-    def test_asset_root_must_be_private_and_canonical(self):
-        with tempfile.TemporaryDirectory() as root:
-            parent = Path(root)
-            assets = parent / "assets"
-            outputs = parent / "outputs"
-            state_dir = parent / "state"
-            assets.mkdir(mode=0o700)
-            os.chmod(assets, 0o700)
-            outputs.mkdir()
-            state_dir.mkdir()
-            state = state_dir / "jobs.sqlite3"
-
+    def test_job_runner_requires_a_private_non_symlink_asset_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            assets = base / "assets"
+            outputs = base / "out"
+            assets.mkdir()
             os.chmod(assets, 0o755)
-            with self.assertRaisesRegex(ValueError, "mode 0700"):
+            outputs.mkdir()
+            state = base / "state" / "jobs.sqlite3"
+            state.parent.mkdir()
+            with self.assertRaisesRegex(ValueError, "mode[- ]0700"):
                 JobRunner(state, asset_root=assets, output_root=outputs)
 
             os.chmod(assets, 0o700)
-            alias = parent / "asset-alias"
+            JobRunner(state, asset_root=assets, output_root=outputs)
+            alias = base / "assets-alias"
             alias.symlink_to(assets, target_is_directory=True)
-            with self.assertRaisesRegex(ValueError, "symlink path components"):
-                JobRunner(state, asset_root=alias, output_root=outputs)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                JobRunner(base / "state" / "alias.sqlite3",
+                          asset_root=alias, output_root=outputs)
 
     @staticmethod
     def synthetic_source_probes(manifest):
@@ -351,23 +350,288 @@ class JobRunnerTests(unittest.TestCase):
 
     def test_source_video_profile_is_measured_and_envelope_bounded(self):
         profile = validate_source_video_profile(
-            {"codec_name": "h264", "width": 3840, "height": 2160,
-             "pix_fmt": "yuv420p", "avg_frame_rate": "30000/1001"},
+            {"codec_name": "h264", "width": 1280, "height": 1280,
+             "pix_fmt": "yuv420p", "duration_seconds": 6.0,
+             "avg_frame_rate": "30000/1001"},
             slot_id="S1_S1",
         )
-        self.assertEqual(profile["width"], 3840)
-        self.assertEqual(profile["height"], 2160)
+        self.assertEqual(profile["width"], 1280)
+        self.assertEqual(profile["height"], 1280)
         self.assertEqual(profile["frame_rate"], "30000/1001")
         self.assertAlmostEqual(profile["frame_rate_fps"], 29.97003, places=4)
 
         for invalid in (
-            {"codec_name": "h264", "width": 0, "height": 1920, "avg_frame_rate": "30/1"},
-            {"codec_name": "h264", "width": 7680, "height": 4321, "avg_frame_rate": "30/1"},
-            {"codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "240/1"},
-            {"codec_name": "", "width": 1920, "height": 1080, "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 0, "height": 1280, "duration_seconds": 2,
+             "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 1281, "height": 1280, "duration_seconds": 2,
+             "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 720, "height": 1281, "duration_seconds": 2,
+             "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 720, "height": 1280, "duration_seconds": 6.01,
+             "avg_frame_rate": "30/1"},
+            {"codec_name": "h264", "width": 720, "height": 1280, "duration_seconds": 2,
+             "avg_frame_rate": "31/1"},
+            {"codec_name": "h264", "width": 720, "height": 1280, "duration_seconds": 2,
+             "avg_frame_rate": "30/1", "r_frame_rate": "60/1"},
+            {"codec_name": "", "width": 720, "height": 1280, "duration_seconds": 2,
+             "avg_frame_rate": "30/1"},
         ):
             with self.assertRaises(JobError):
                 validate_source_video_profile(invalid, slot_id="S1_S1")
+
+    def test_jobrunner_enforces_v3_runtime_and_output_configuration_caps(self):
+        with self.assertRaisesRegex(ValueError, "1 through 300"):
+            JobRunner(self.state, asset_root=self.assets, output_root=self.outputs,
+                      stage_timeout_seconds=301)
+        with self.assertRaisesRegex(ValueError, "100 MiB"):
+            JobRunner(self.state, asset_root=self.assets, output_root=self.outputs,
+                      max_output_bytes=100 * 1024 * 1024 + 1)
+
+    def test_exact_replay_revalidates_legacy_v3_preflight_before_returning_receipt(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="legacy-preflight")
+        with self.runner._connect() as db:
+            db.execute("UPDATE jobs SET preflight_validation_version=NULL WHERE job_id=?",
+                       (receipt["job_id"],))
+
+        def invalid_profile(path, *, ffprobe_bin=None):
+            return {"streams": [{
+                "codec_type": "video", "codec_name": "h264", "width": 720,
+                "height": 1280, "avg_frame_rate": "30/1", "duration_seconds": 6.01,
+            }]}
+
+        with patch("a3_cce_edit_room.jobs.probe_source_media", side_effect=invalid_profile), \
+             patch.object(self.runner, "_measure_source_assets",
+                          wraps=JobRunner._measure_source_assets.__get__(self.runner)):
+            with self.assertRaisesRegex(JobError, "exact job replay failed current V3 preflight"):
+                self.runner.create_or_get(self.manifest, edit_revision="legacy-preflight")
+        with self.runner._connect() as db:
+            version = db.execute(
+                "SELECT preflight_validation_version FROM jobs WHERE job_id=?",
+                (receipt["job_id"],),
+            ).fetchone()[0]
+        self.assertIsNone(version)
+
+        with self.assertRaisesRegex(StageBlocked, "lacks current V3 preflight"):
+            self.runner.run(receipt["job_id"])
+
+        with self.runner._connect() as db:
+            db.execute("UPDATE stages SET status='SUCCEEDED' WHERE job_id=? AND stage_name='render_01'",
+                       (receipt["job_id"],))
+        with self.assertRaisesRegex(JobError, "progressed without current V3 final-output validation"):
+            self.runner.create_or_get(self.manifest, edit_revision="legacy-preflight")
+
+    def test_jobrunner_preflight_rejects_decoded_frame_bursts_and_geometry_changes(self):
+        valid_video = {
+            "codec_type": "video", "codec_name": "h264", "width": 720,
+            "height": 1280, "avg_frame_rate": "30/1", "duration_seconds": 2.0,
+        }
+        invalid_frames = (
+            (({"width": 720, "height": 1280, "timestamp_seconds": 0.0},),
+             "at least two decoded"),
+            (({"width": 720, "height": 1280, "timestamp_seconds": 0.0},
+              {"width": 720, "height": 1280, "timestamp_seconds": 0.03}),
+             "frame rate exceeds"),
+            (({"width": 720, "height": 1280, "timestamp_seconds": 0.0},
+              {"width": 640, "height": 1280, "timestamp_seconds": 0.04}),
+             "geometry changes"),
+        )
+        for frames, message in invalid_frames:
+            with self.subTest(message=message):
+                with patch("a3_cce_edit_room.jobs.probe_source_media",
+                           return_value={"streams": [valid_video]}), \
+                     patch("a3_cce_edit_room.jobs.probe_decoded_video_frames",
+                           return_value=frames), \
+                     patch("a3_cce_edit_room.jobs.verify_source_video_decode"):
+                    with self.assertRaisesRegex(JobError, message):
+                        JobRunner._measure_source_assets(self.runner, self.manifest)
+
+    def test_per_reel_render_budget_limits_total_across_all_five_stages(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-total-budget")
+        clock = [100.0]
+        wait_timeouts = []
+        launches = []
+
+        class ClockProcess:
+            def __init__(self, argv):
+                self.argv = argv
+                self.pid = os.getpid()
+                self.first_wait = True
+                self.did_timeout = False
+                Path(argv[-1]).write_bytes(b"synthetic stage output")
+
+            def wait(self, timeout=None):
+                wait_timeouts.append(timeout)
+                if not self.first_wait:
+                    return 0
+                self.first_wait = False
+                if timeout < 200:
+                    clock[0] += timeout
+                    self.did_timeout = True
+                    raise subprocess.TimeoutExpired(["ffmpeg"], timeout)
+                clock[0] += 200
+                return 0
+
+            def terminate(self):
+                pass
+
+            def kill(self):
+                pass
+
+        def fake_popen(argv, **kwargs):
+            launches.append(argv)
+            return ClockProcess(argv)
+
+        with patch("a3_cce_edit_room.jobs.time.monotonic", side_effect=lambda: clock[0]), \
+             patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=fake_popen), \
+             patch.object(self.runner, "_probe_final_output", return_value={"video_codec": "h264"}):
+            with self.assertRaisesRegex(StageBlocked, "per-reel render timed out"):
+                self.runner.run(receipt["job_id"])
+        self.assertEqual(len(launches), 5)
+        self.assertEqual(wait_timeouts[:5], [300, 300, 300, 300, 100])
+
+    def test_final_probe_and_hash_cannot_accept_after_per_reel_deadline(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="final-probe-budget")
+        clock = [100.0]
+        stage_durations = iter((200.0, 200.0, 200.0, 200.0, 50.0))
+
+        class FinishingProcess:
+            def __init__(self, argv, **kwargs):
+                self.argv = argv
+                self.pid = os.getpid()
+                Path(argv[-1]).write_bytes(b"synthetic stage output")
+
+            def wait(self, timeout=None):
+                clock[0] += next(stage_durations)
+                return 0
+
+            def terminate(self):
+                pass
+
+            def kill(self):
+                pass
+
+        def late_final_probe(*args, **kwargs):
+            clock[0] += 60.0
+            return {"video_codec": "h264"}
+
+        with patch("a3_cce_edit_room.jobs.time.monotonic", side_effect=lambda: clock[0]), \
+             patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=FinishingProcess), \
+             patch.object(self.runner, "_probe_final_output", side_effect=late_final_probe):
+            with self.assertRaisesRegex(StageBlocked, "900 seconds is exhausted"):
+                self.runner.run(receipt["job_id"])
+
+        final_stage = next(
+            stage for stage in self.runner.status(receipt["job_id"])["stages"]
+            if stage["stage_name"] == "render_05"
+        )
+        self.assertEqual(final_stage["status"], "UNCERTAIN")
+        self.assertIsNone(final_stage["output_sha256"])
+
+    def test_bounded_probe_timeout_has_finite_deadline_limited_child_reap(self):
+        stdout_read, stdout_write = os.pipe()
+        stderr_read, stderr_write = os.pipe()
+        os.close(stdout_write)
+        os.close(stderr_write)
+        wait_timeouts = []
+
+        class HungProbe:
+            pid = 4242
+            stdout = os.fdopen(stdout_read, "rb")
+            stderr = os.fdopen(stderr_read, "rb")
+
+            def poll(self):
+                return None
+
+            def kill(self):
+                pass
+
+            def wait(self, timeout=None):
+                wait_timeouts.append(timeout)
+                raise subprocess.TimeoutExpired(["ffprobe"], timeout)
+
+        class EmptySelector:
+            def __init__(self):
+                self.registered = {}
+
+            def register(self, stream, events, data):
+                self.registered[stream] = data
+
+            def get_map(self):
+                return self.registered
+
+            def select(self, timeout=None):
+                return []
+
+            def close(self):
+                pass
+
+        fake_times = iter((0.0, 0.0, 1.0, 1.0))
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", return_value=HungProbe()), \
+             patch("a3_cce_edit_room.jobs.selectors.DefaultSelector", EmptySelector), \
+             patch("a3_cce_edit_room.jobs.time.monotonic", side_effect=lambda: next(fake_times)):
+            with self.assertRaisesRegex(JobError, "process 4242 did not exit after kill"):
+                _bounded_probe_call(["ffprobe"], timeout_seconds=5.0,
+                                    stdout_limit=1024, stderr_limit=1024,
+                                    absolute_deadline=1.0)
+        self.assertEqual(wait_timeouts, [0.0])
+
+    def test_expired_persisted_render_budget_blocks_retry_before_launch(self):
+        receipt = self.runner.create_or_get(self.manifest, edit_revision="edit-expired-budget")
+        with self.runner._connect() as db:
+            db.execute("UPDATE jobs SET render_started_at=? WHERE job_id=?",
+                       ("2000-01-01T00:00:00+00:00", receipt["job_id"]))
+        launches = []
+        with patch("a3_cce_edit_room.jobs.subprocess.Popen", side_effect=lambda *args, **kwargs: launches.append(args)):
+            with self.assertRaisesRegex(StageBlocked, "900 seconds is exhausted"):
+                self.runner.run(receipt["job_id"])
+        self.assertEqual(launches, [])
+
+    def test_source_preflight_enforces_measured_clip_and_narration_durations(self):
+        def measured(path, *, ffprobe_bin=None):
+            if str(path).endswith("shared.wav"):
+                return {"streams": [{
+                    "codec_type": "audio", "codec_name": "pcm_s16le",
+                    "duration_seconds": 30.01,
+                }]}
+            return {"streams": [{
+                "codec_type": "video", "codec_name": "h264", "width": 720,
+                "height": 1280, "avg_frame_rate": "30/1", "duration_seconds": 6.01,
+            }]}
+
+        with patch("a3_cce_edit_room.jobs.probe_source_media", side_effect=measured):
+            with self.assertRaisesRegex(JobError, "6 second"):
+                JobRunner._measure_source_assets(self.runner, self.manifest)
+
+        def long_narration(path, *, ffprobe_bin=None):
+            if str(path).endswith("shared.wav"):
+                return {"streams": [{
+                    "codec_type": "audio", "codec_name": "pcm_s16le",
+                    "duration_seconds": 30.01,
+                }]}
+            return {"streams": [{
+                "codec_type": "video", "codec_name": "h264", "width": 720,
+                "height": 1280, "avg_frame_rate": "30/1", "duration_seconds": 2.0,
+            }]}
+
+        with patch("a3_cce_edit_room.jobs.probe_source_media", side_effect=long_narration), \
+             patch("a3_cce_edit_room.jobs.probe_decoded_video_frames", return_value=(
+                 {"width": 720, "height": 1280, "timestamp_seconds": 0.0},
+                 {"width": 720, "height": 1280, "timestamp_seconds": 0.04},
+             )), \
+             patch("a3_cce_edit_room.jobs.verify_source_video_decode"):
+            with self.assertRaisesRegex(JobError, "30 second"):
+                JobRunner._measure_source_assets(self.runner, self.manifest)
+
+    def test_jobrunner_rejects_clip_and_narration_byte_overages_before_probe(self):
+        with patch("a3_cce_edit_room.jobs.MAX_CLIP_BYTES", 1):
+            with self.assertRaisesRegex(JobError, "25 MiB"):
+                self.runner.create_or_get(self.manifest, edit_revision="clip-too-large")
+        self.assertEqual(self.runner._measure_source_assets.call_count, 0)
+
+        with patch("a3_cce_edit_room.jobs.MAX_NARRATION_BYTES", 1):
+            with self.assertRaisesRegex(JobError, "20 MiB"):
+                self.runner.create_or_get(self.manifest, edit_revision="narration-too-large")
+        self.assertEqual(self.runner._measure_source_assets.call_count, 0)
 
     def test_ffprobe_pipe_reader_enforces_streaming_output_bound(self):
         command = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x' * 200000)"]
@@ -457,6 +721,29 @@ class JobRunnerTests(unittest.TestCase):
             with self.assertRaises(StageBlocked):
                 self.runner.run(receipt["job_id"])
             launch.assert_not_called()
+
+    def test_asset_root_must_be_private_and_canonical(self):
+        with tempfile.TemporaryDirectory() as root:
+            parent = Path(root)
+            assets = parent / "assets"
+            outputs = parent / "outputs"
+            state_dir = parent / "state"
+            assets.mkdir(mode=0o700)
+            os.chmod(assets, 0o700)
+            outputs.mkdir()
+            state_dir.mkdir()
+            state = state_dir / "jobs.sqlite3"
+
+            os.chmod(assets, 0o755)
+            with self.assertRaisesRegex(ValueError, "mode 0700"):
+                JobRunner(state, asset_root=assets, output_root=outputs)
+
+            os.chmod(assets, 0o700)
+            alias = parent / "asset-alias"
+            alias.symlink_to(assets, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink path components"):
+                JobRunner(state, asset_root=alias, output_root=outputs)
+
 
 
 if __name__ == "__main__":

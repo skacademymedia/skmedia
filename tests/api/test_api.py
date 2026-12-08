@@ -1,8 +1,9 @@
 import hashlib
-import base64
-import json
 from contextlib import redirect_stdout
 from io import StringIO
+import base64
+import http.client
+import json
 import os
 import sqlite3
 import sys
@@ -65,7 +66,7 @@ class WorkerApiTests(unittest.TestCase):
         else:
             os.environ["EDIT_ROOM_DASHBOARD_PASSWORD"] = cls.previous_dashboard_password
 
-    def request(self, path, payload=None, token=None, method=None):
+    def request(self, path, payload=None, token=None, method=None, timeout=3):
         data = None if payload is None else json.dumps(payload).encode()
         headers = {}
         if data is not None:
@@ -75,10 +76,19 @@ class WorkerApiTests(unittest.TestCase):
         request = urllib.request.Request(self.base + path, data=data, headers=headers,
                                          method=method or ("POST" if data is not None else "GET"))
         try:
-            with urllib.request.urlopen(request, timeout=3) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as exc:
             return exc.code, json.loads(exc.read())
+
+    def wait_for_batch_status(self, batch_id, expected, timeout=3):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            status, payload = self.request(f"/v1/batches/{batch_id}", token=self.token)
+            if status == 200 and payload.get("status") == expected:
+                return payload
+            time.sleep(0.02)
+        self.fail(f"batch {batch_id} did not reach {expected} within {timeout}s")
 
     def binary_request(self, path, body, *, token, digest):
         request = urllib.request.Request(
@@ -124,25 +134,29 @@ class WorkerApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["mode"], "worker")
 
-    def test_access_logs_redact_content_ids_filenames_queries_and_unknown_paths(self):
-        output = StringIO()
-        with redirect_stdout(output):
-            status, _, _ = self.raw_request(
-                "/v1/assets/PRIVATE_CONTENT_ID/private-clip-name.mp4?private-query-value",
-                authorization=f"Bearer {self.token}",
-            )
-            self.assertEqual(status, 404)
-            status, _, _ = self.raw_request(
-                "/private-customer-path?private-query-value",
-                authorization=f"Bearer {self.token}",
-            )
-            self.assertEqual(status, 404)
-        log = output.getvalue()
-        self.assertIn("GET /v1/assets/{content_id}/{filename} 404", log)
-        self.assertIn("GET <unmatched> 404", log)
-        for private_value in ("PRIVATE_CONTENT_ID", "private-clip-name.mp4",
-                              "private-query-value", "private-customer-path"):
-            self.assertNotIn(private_value, log)
+    def test_request_log_labels_redact_asset_ids_filenames_and_query(self):
+        route = "/v1/assets/CONTENT_987/approved-source.mp4?token=should-not-log"
+        self.assertEqual(
+            api_module._route_log_label(route),
+            "/v1/assets/{content_id}/{filename}",
+        )
+        self.assertEqual(
+            api_module._route_log_label("/v1/jobs/er-" + "a" * 32 + "/artifact"),
+            "/v1/jobs/{job_id}/artifact",
+        )
+        self.assertEqual(api_module._route_log_label("/unrecognized/private-id"), "<unmatched>")
+
+    def test_error_logger_discards_attacker_controlled_parse_text(self):
+        handler = object.__new__(Handler)
+        handler.command = "POST"
+        handler.path = "/v1/assets/PRIVATE_CONTENT/private.mp4?token=raw-request-secret"
+        with patch("builtins.print") as print_mock:
+            handler.log_error("bad request target %r", handler.path)
+        output = print_mock.call_args.args[0]
+        self.assertIn("/v1/assets/{content_id}/{filename}", output)
+        self.assertNotIn("PRIVATE_CONTENT", output)
+        self.assertNotIn("private.mp4", output)
+        self.assertNotIn("raw-request-secret", output)
 
     def test_status_requires_bearer_token(self):
         self.assertEqual(self.request("/v1/status")[0], 401)
@@ -150,6 +164,27 @@ class WorkerApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertNotIn("render_submission", payload["capabilities"])
         self.assertIn("posting_registry_write", payload["disabled_until_qualified"])
+
+    def test_status_hides_asset_ingest_when_config_exceeds_hard_upload_cap(self):
+        prior_file_limit = os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES")
+        prior_store_limit = os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES")
+        self.server.job_runner = object()
+        os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(api_module.MAX_ASSET_UPLOAD_BYTES + 1)
+        os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(api_module.MAX_ASSET_UPLOAD_BYTES + 2)
+        try:
+            status, payload = self.request("/v1/status", token=self.token)
+            self.assertEqual(status, 200)
+            self.assertNotIn("bounded_digest_verified_asset_ingest", payload["capabilities"])
+        finally:
+            self.server.job_runner = None
+            if prior_file_limit is None:
+                os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
+            else:
+                os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = prior_file_limit
+            if prior_store_limit is None:
+                os.environ.pop("EDIT_ROOM_MAX_ASSET_STORE_BYTES", None)
+            else:
+                os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = prior_store_limit
 
     def test_dashboard_routes_require_separate_basic_credentials(self):
         for path in ("/", "/dashboard", "/v1/dashboard-summary"):
@@ -468,42 +503,38 @@ class WorkerApiTests(unittest.TestCase):
                                                     token=self.token, digest=digest)
                 self.assertEqual(status, 413)
                 self.assertEqual(full["error"], "asset_store_capacity_exceeded")
-            finally:
-                if prior_file_limit is None:
-                    os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
-                else:
-                    os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = prior_file_limit
-                if prior_store_limit is None:
-                    os.environ.pop("EDIT_ROOM_MAX_ASSET_STORE_BYTES", None)
-                else:
-                    os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = prior_store_limit
-                self.server.job_runner = None
 
-    def test_asset_upload_configuration_has_absolute_128_mib_ceiling(self):
-        class StubRunner:
-            def __init__(self, root):
-                self.asset_root = Path(root)
-
-        with tempfile.TemporaryDirectory() as root:
-            self.server.job_runner = StubRunner(root)
-            prior_file_limit = os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES")
-            prior_store_limit = os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES")
-            hard_limit = api_module.MAX_ASSET_UPLOAD_BYTES
-            os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(hard_limit + 1)
-            os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(hard_limit + 1)
-            payload = b"synthetic asset bytes"
-            try:
-                status, status_payload = self.request("/v1/status", token=self.token)
-                self.assertEqual(status, 200)
-                self.assertNotIn("bounded_digest_verified_asset_ingest",
-                                 status_payload["capabilities"])
-                status, error = self.binary_request(
-                    "/v1/assets/CONTENT_001/clip.mp4", payload,
-                    token=self.token, digest=hashlib.sha256(payload).hexdigest(),
+                os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(
+                    api_module.MAX_ASSET_UPLOAD_BYTES + 1
+                )
+                os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(
+                    api_module.MAX_ASSET_UPLOAD_BYTES + 2
+                )
+                status, invalid_limits = self.binary_request(
+                    "/v1/assets/CONTENT_001/over-configured.mp4", b"x",
+                    token=self.token, digest=digest,
                 )
                 self.assertEqual(status, 503)
-                self.assertEqual(error["error"], "asset_ingest_not_configured")
-                self.assertEqual(list(Path(root).iterdir()), [])
+                self.assertEqual(invalid_limits["error"], "asset_ingest_not_configured")
+                self.assertFalse((Path(root) / "CONTENT_001/over-configured.mp4").exists())
+
+                os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(api_module.MAX_ASSET_UPLOAD_BYTES)
+                os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(
+                    api_module.MAX_ASSET_UPLOAD_BYTES
+                )
+                connection = http.client.HTTPConnection(
+                    "127.0.0.1", self.server.server_port, timeout=3,
+                )
+                connection.putrequest("POST", "/v1/assets/CONTENT_001/over-body.mp4")
+                connection.putheader("Authorization", f"Bearer {self.token}")
+                connection.putheader("Content-Type", "application/octet-stream")
+                connection.putheader("X-Content-SHA256", digest)
+                connection.putheader("Content-Length", str(api_module.MAX_ASSET_UPLOAD_BYTES + 1))
+                connection.endheaders()
+                response = connection.getresponse()
+                self.assertEqual(response.status, 413)
+                self.assertEqual(json.loads(response.read())["error"], "asset_size_out_of_bounds")
+                connection.close()
             finally:
                 if prior_file_limit is None:
                     os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
@@ -627,11 +658,22 @@ class WorkerApiTests(unittest.TestCase):
                 self.assertTrue(body["eligible"])
                 self.assertEqual(body["original_run_date_ist"], "2026-12-05")
                 self.assertEqual(body["target_date"], "2026-12-15")
-                self.assertEqual(len(body["jobs"]), 4)
+                self.assertEqual(body["status"], "PENDING")
+                self.assertEqual(body["jobs"], [])
+                ready = self.wait_for_batch_status(body["batch_id"], "READY")
+                self.assertEqual(len(ready["jobs"]), 4)
                 self.assertEqual({state for _, state in runner.calls}, {"2026-12-05:edit-r1"})
                 status, receipt = self.request(f"/v1/batches/{body['batch_id']}", token=self.token)
                 self.assertEqual(status, 200)
                 self.assertEqual(receipt["target_date"], "2026-12-15")
+
+                with patch.object(api_module, "_admission_now",
+                                  return_value=datetime(2026, 12, 5, 10, 0, tzinfo=IST)):
+                    retry_status, retry = self.request("/v1/batches", payload, token=self.token)
+                self.assertEqual(retry_status, 202)
+                self.assertEqual(retry["batch_id"], body["batch_id"])
+                self.assertEqual(retry["status"], "READY")
+                self.assertEqual(len(retry["jobs"]), 4)
 
                 with patch.object(api_module, "_admission_now",
                                   return_value=datetime(2026, 12, 10, 10, 0, tzinfo=IST)):
@@ -641,6 +683,42 @@ class WorkerApiTests(unittest.TestCase):
                 self.assertEqual(skipped["reason"], "target_date_is_sunday")
                 self.assertEqual(skipped["jobs"], [])
             finally:
+                self.server.job_runner = None
+
+    def test_batch_api_returns_durable_id_before_slow_child_admission(self):
+        class SlowRunner:
+            def __init__(self, state_path):
+                self.state_path = state_path
+                self.started = threading.Event()
+                self.release = threading.Event()
+
+            def create_or_get(self, manifest, *, edit_revision):
+                self.started.set()
+                self.release.wait(2)
+                suffix = hashlib.sha256(manifest["style_id"].encode()).hexdigest()[:32]
+                return {"job_id": f"er-{suffix}", "state": "PENDING"}
+
+        with tempfile.TemporaryDirectory() as root:
+            runner = SlowRunner(Path(root) / "jobs.sqlite3")
+            self.server.job_runner = runner
+            try:
+                payload = {"manifests": fixture_batch(), "edit_revision": "slow-edit-r1"}
+                started = time.monotonic()
+                with patch.object(api_module, "_admission_now",
+                                  return_value=datetime(2026, 12, 5, 10, 0, tzinfo=IST)):
+                    status, receipt = self.request(
+                        "/v1/batches", payload, token=self.token, timeout=1,
+                    )
+                self.assertLess(time.monotonic() - started, 1.0)
+                self.assertEqual(status, 202)
+                self.assertTrue(receipt["batch_id"].startswith("erb-"))
+                self.assertEqual(receipt["status"], "PENDING")
+                self.assertEqual(receipt["jobs"], [])
+                self.assertTrue(runner.started.wait(1))
+                runner.release.set()
+                self.wait_for_batch_status(receipt["batch_id"], "READY")
+            finally:
+                runner.release.set()
                 self.server.job_runner = None
 
     def test_interrupted_batch_has_durable_status_and_resume_route(self):
@@ -669,22 +747,29 @@ class WorkerApiTests(unittest.TestCase):
                 with patch.object(api_module, "_admission_now",
                                   return_value=datetime(2026, 12, 5, 10, 0, tzinfo=IST)):
                     status, interrupted = self.request("/v1/batches", payload, token=self.token)
-                self.assertEqual(status, 503)
+                self.assertEqual(status, 202)
                 batch_id = interrupted["batch_id"]
-                status, snapshot = self.request(f"/v1/batches/{batch_id}", token=self.token)
-                self.assertEqual(status, 200)
-                self.assertEqual(snapshot["status"], "PARTIAL")
+                snapshot = self.wait_for_batch_status(batch_id, "PARTIAL")
                 partial_job_id = "er-" + hashlib.sha256(b"STYLE_01").hexdigest()[:32]
                 status, blocked = self.request(f"/v1/jobs/{partial_job_id}/run",
                                               token=self.token, method="POST")
                 self.assertEqual(status, 409)
                 self.assertEqual(blocked["error"], "job_not_bound_to_ready_batch")
+                with patch.object(api_module, "_admission_now",
+                                  return_value=datetime(2026, 12, 5, 10, 0, tzinfo=IST)):
+                    status, resumed_submission = self.request(
+                        "/v1/batches", payload, token=self.token,
+                    )
+                self.assertEqual(status, 202)
+                self.assertEqual(resumed_submission["batch_id"], batch_id)
+                self.assertEqual(resumed_submission["status"], "PENDING")
+                self.assertEqual(resumed_submission["jobs"], [])
                 status, resumed = self.request(f"/v1/batches/{batch_id}/resume", {},
                                                token=self.token, method="POST")
                 self.assertEqual(status, 202)
-                self.assertEqual(resumed["status"], "READY")
-                self.assertEqual(resumed["original_run_date_ist"], "2026-12-05")
-                self.assertEqual(resumed["target_date"], "2026-12-15")
+                ready = self.wait_for_batch_status(batch_id, "READY")
+                self.assertEqual(ready["original_run_date"], "2026-12-05")
+                self.assertEqual(ready["target_date"], "2026-12-15")
             finally:
                 self.server.job_runner = None
 
@@ -697,15 +782,18 @@ class WorkerApiTests(unittest.TestCase):
             output.write_bytes(data)
 
             class ArtifactRunner:
-                def __init__(self, state="SUCCEEDED", path=output):
+                def __init__(self, state="SUCCEEDED", path=output, preflight_version=1):
                     self.output_root = Path(output_root)
                     self.state = state
                     self.path = path
+                    self.preflight_version = preflight_version
 
                 def status(self, requested_job_id):
                     if requested_job_id != job_id:
                         raise KeyError(requested_job_id)
-                    return {"job_id": job_id, "state": self.state, "stages": [{
+                    return {"job_id": job_id, "state": self.state,
+                            "preflight_validation_version": self.preflight_version,
+                            "stages": [{
                         "stage_name": "render_05", "status": "SUCCEEDED",
                         "output_path": str(self.path), "output_size_bytes": len(data),
                         "output_sha256": digest,
@@ -721,6 +809,11 @@ class WorkerApiTests(unittest.TestCase):
                 self.assertEqual(body, data)
                 self.assertEqual(headers["X-Content-SHA256"], digest)
                 self.assertEqual(headers["Content-Length"], str(len(data)))
+
+                self.server.job_runner = ArtifactRunner(preflight_version=None)
+                status, legacy = self.request(f"/v1/jobs/{job_id}/artifact", token=self.token)
+                self.assertEqual(status, 409)
+                self.assertEqual(legacy["error"], "current_v3_preflight_not_proven")
 
                 self.server.job_runner = ArtifactRunner(state="UNCERTAIN")
                 status, payload = self.request(f"/v1/jobs/{job_id}/artifact", token=self.token)
@@ -773,6 +866,17 @@ class WorkerApiTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_total_request_deadline_is_hard_capped_at_120_seconds(self):
+        server = BoundedThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        try:
+            self.assertEqual(server.total_request_timeout_seconds, 120)
+        finally:
+            server.server_close()
+        with self.assertRaisesRegex(ValueError, "1 to 120 seconds"):
+            BoundedThreadingHTTPServer(
+                ("127.0.0.1", 0), Handler, total_request_timeout_seconds=121,
+            )
+
     def test_total_request_deadline_rejects_late_handler_response(self):
         class SlowHandler(Handler):
             def do_GET(self):
@@ -797,6 +901,63 @@ class WorkerApiTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+
+    def test_access_logs_redact_content_ids_filenames_queries_and_unknown_paths(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            status, _, _ = self.raw_request(
+                "/v1/assets/PRIVATE_CONTENT_ID/private-clip-name.mp4?private-query-value",
+                authorization=f"Bearer {self.token}",
+            )
+            self.assertEqual(status, 404)
+            status, _, _ = self.raw_request(
+                "/private-customer-path?private-query-value",
+                authorization=f"Bearer {self.token}",
+            )
+            self.assertEqual(status, 404)
+        log = output.getvalue()
+        self.assertIn("GET /v1/assets/{content_id}/{filename} 404", log)
+        self.assertIn("GET <unmatched> 404", log)
+        for private_value in ("PRIVATE_CONTENT_ID", "private-clip-name.mp4",
+                              "private-query-value", "private-customer-path"):
+            self.assertNotIn(private_value, log)
+
+    def test_asset_upload_configuration_has_absolute_128_mib_ceiling(self):
+        class StubRunner:
+            def __init__(self, root):
+                self.asset_root = Path(root)
+
+        with tempfile.TemporaryDirectory() as root:
+            self.server.job_runner = StubRunner(root)
+            prior_file_limit = os.environ.get("EDIT_ROOM_MAX_UPLOAD_BYTES")
+            prior_store_limit = os.environ.get("EDIT_ROOM_MAX_ASSET_STORE_BYTES")
+            hard_limit = api_module.MAX_ASSET_UPLOAD_BYTES
+            os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = str(hard_limit + 1)
+            os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = str(hard_limit + 1)
+            payload = b"synthetic asset bytes"
+            try:
+                status, status_payload = self.request("/v1/status", token=self.token)
+                self.assertEqual(status, 200)
+                self.assertNotIn("bounded_digest_verified_asset_ingest",
+                                 status_payload["capabilities"])
+                status, error = self.binary_request(
+                    "/v1/assets/CONTENT_001/clip.mp4", payload,
+                    token=self.token, digest=hashlib.sha256(payload).hexdigest(),
+                )
+                self.assertEqual(status, 503)
+                self.assertEqual(error["error"], "asset_ingest_not_configured")
+                self.assertEqual(list(Path(root).iterdir()), [])
+            finally:
+                if prior_file_limit is None:
+                    os.environ.pop("EDIT_ROOM_MAX_UPLOAD_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_UPLOAD_BYTES"] = prior_file_limit
+                if prior_store_limit is None:
+                    os.environ.pop("EDIT_ROOM_MAX_ASSET_STORE_BYTES", None)
+                else:
+                    os.environ["EDIT_ROOM_MAX_ASSET_STORE_BYTES"] = prior_store_limit
+                self.server.job_runner = None
+
 
 
 if __name__ == "__main__":

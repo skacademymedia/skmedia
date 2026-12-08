@@ -362,6 +362,39 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.worker.resume_calls, [BATCH_ID])
         self.assertEqual(result.status, "PREPARED")
 
+    def test_retries_deferred_pending_admission_until_ready_using_same_batch_id(self):
+        ready = self.worker.batch
+        pending = replace(ready, jobs={}, status="PENDING")
+        responses = [pending, pending, ready]
+
+        def get_batch(batch_id):
+            self.worker.events.append(("get_batch", batch_id))
+            self.assertEqual(batch_id, BATCH_ID)
+            return responses.pop(0) if responses else ready
+
+        def resume_batch(batch_id):
+            self.worker.events.append(("resume_batch", batch_id))
+            self.worker.resume_calls.append(batch_id)
+
+        self.worker.get_batch = get_batch
+        self.worker.resume_batch = resume_batch
+        result = self.controller(max_status_polls=2, poll_interval_seconds=0.001,
+                                 sleeper=lambda _: None).execute(BATCH_ID)
+        self.assertEqual(result.status, "PREPARED")
+        self.assertEqual(self.worker.resume_calls, [BATCH_ID] * 2)
+        self.assertEqual(
+            [event[1] for event in self.worker.events if event[0] == "get_batch"],
+            [BATCH_ID, BATCH_ID, BATCH_ID],
+        )
+
+    def test_partial_admission_failure_stops_without_repeated_preflight(self):
+        partial = replace(self.worker.batch, status="PARTIAL")
+        self.worker.get_batch = lambda batch_id: partial
+        with self.assertRaisesRegex(ControllerBlocked, "remains PARTIAL after resume"):
+            self.controller(max_status_polls=5, poll_interval_seconds=0.001,
+                            sleeper=lambda _: None).execute(BATCH_ID)
+        self.assertEqual(self.worker.resume_calls, [BATCH_ID])
+
     def test_sunday_admission_skips_without_loading_inputs_or_rendering(self):
         sunday_run, sunday_target = "2026-12-10", "2026-12-20"
         self.worker.batch = AdmittedBatch(
