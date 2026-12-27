@@ -59,7 +59,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
 | E. Local tests pass | PASS | 123 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
-| G. Remote contains implementation | FAIL / owner action | Local commit exists; `git push` failed with `fatal: could not read Username for 'https://github.com'`. After `gh auth setup-git`, GitHub rejected the credential as invalid. `gh api repos/skacademymedia/skmedia` reports account push permission, but this runtime's credential is not accepted for Git transport. Remote `main` remains `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`; migration branch is not remotely available. |
+| G. Remote contains implementation | PASS | GitHub Git Database API created branch `a3-combined-phase-01` at `a5dc15c1e53117e894a6c079665d97c66d031197`. Its tree SHA equals the local implementation tree. Draft PR #1 is open against `main`: https://github.com/skacademymedia/skmedia/pull/1. Remote `main` remains unchanged at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2. |
 | H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved; owner must review and publish |
 | I. Fresh task starts | PENDING | Requires publication and new task |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
@@ -72,4 +72,4 @@ The Cloud runtime is connected and all four requested environment bindings are p
 
 Do not start a pilot. The owner must provide the missing worker handoff evidence and confirm the intended account registry source. After these are available, complete local/remote qualification, publish the Cloud environment, start a fresh task and rerun runtime checks before considering any separately authorized pilot.
 
-Git record: local migration branch `a3-combined-phase-01`; the migration payload commit is `ef9395f2c82b14a379ab8e387ff8b464aec2ab3f` and the report/checkpoint follow-up is `9f59bb473e581ca5713775a96f0f440d763ff2af`. Remote `main` remains at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`. No PR identity exists because the branch could not be pushed.
+Git record: local branch `a3-combined-phase-01` at `cda2906a2e6d65777882219a01d45efe24f06a5d`; remote branch at `a5dc15c1e53117e894a6c079665d97c66d031197`, with an identical tree. Draft PR #1 is open at https://github.com/skacademymedia/skmedia/pull/1. Direct Git transport rejected the runtime credential, so the authenticated Git Database API was used to create the branch. `main` was not modified.
