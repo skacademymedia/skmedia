@@ -1,10 +1,8 @@
 # Combined Phase 01 checkpoint
 
 - **Local repository:** `skacademymedia/skmedia`
-- **Local branch:** `a3-combined-phase-01`
-- **Local migration commit:** `ef9395f2c82b14a379ab8e387ff8b464aec2ab3f` (subsequent evidence commits are on the same branch)
-- **Remote `main`:** `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`
-- **Remote migration branch:** `a3-combined-phase-01` at `17094f7d37b17f1a1bf3e39697b13b72b0af8b4c`; its tree matches local `HEAD` at this checkpoint.
+- **Local and remote branch:** `a3-combined-phase-01`; latest remote tree was verified against local `HEAD`.
+- **Remote `main`:** unchanged by this mission.
 - **PR:** #1 is open and ready for review, https://github.com/skacademymedia/skmedia/pull/1; `main` remains unchanged.
 - **Cloud:** restricted network, install script and start instructions are saved in the draft; publication not performed.
 - **Verified:** all 3 package inventories; content manifest; fonts; editorial references; 59 delivery tests; synthetic delivery; 124 repository tests; worker health/auth status; Google OAuth refresh and registry metadata/header reads.
