@@ -59,7 +59,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
 | E. Local tests pass | PASS | 123 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
-| G. Remote contains implementation | PASS | GitHub Git Database API created branch `a3-combined-phase-01` at `a5dc15c1e53117e894a6c079665d97c66d031197`. Its tree SHA equals the local implementation tree. Draft PR #1 is open against `main`: https://github.com/skacademymedia/skmedia/pull/1. Remote `main` remains unchanged at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2. |
+| G. Remote contains implementation | PASS | GitHub Git Database API created branch `a3-combined-phase-01`; its current head is `17094f7d37b17f1a1bf3e39697b13b72b0af8b4c`, with a tree SHA matching local `HEAD`. PR #1 is open and ready for review: https://github.com/skacademymedia/skmedia/pull/1. Remote `main` remains unchanged at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`. |
 | H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved; owner must review and publish |
 | I. Fresh task starts | PENDING | Requires publication and new task |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
@@ -72,4 +72,4 @@ The Cloud runtime is connected and all four requested environment bindings are p
 
 Do not start a pilot. The owner must provide the missing worker handoff evidence and confirm the intended account registry source. After these are available, complete local/remote qualification, publish the Cloud environment, start a fresh task and rerun runtime checks before considering any separately authorized pilot.
 
-Git record: local branch `a3-combined-phase-01` at `cda2906a2e6d65777882219a01d45efe24f06a5d`; remote branch at `a5dc15c1e53117e894a6c079665d97c66d031197`, with an identical tree. Draft PR #1 is open at https://github.com/skacademymedia/skmedia/pull/1. Direct Git transport rejected the runtime credential, so the authenticated Git Database API was used to create the branch. `main` was not modified.
+Git record at this report update: local branch `a3-combined-phase-01` at `63da14e0ca199c20cb492154443e1c4777b9d21f`; remote branch at `17094f7d37b17f1a1bf3e39697b13b72b0af8b4c`, with identical trees. PR #1 is open and ready for review at https://github.com/skacademymedia/skmedia/pull/1. Direct Git transport rejected the runtime credential, so the authenticated Git Database API was used to publish the branch. `main` was not modified.
