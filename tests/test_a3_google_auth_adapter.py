@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / ".agents/skills/a3-content-registry-delivery/scripts"))
-from google_adapter import GoogleAPI  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+from a3_delivery_cli import EnvironmentGoogleAPI  # noqa: E402
 
 
 class FakeCredential:
@@ -35,15 +35,15 @@ class GoogleAuthAdapterTests(unittest.TestCase):
             "google.oauth2.credentials.Credentials.from_authorized_user_info",
             side_effect=[sheets, drive],
         ) as load:
-            api = GoogleAPI()
-            self.assertEqual(api._token("sheets.googleapis.com"), "synthetic-sheets-token")
-            self.assertEqual(api._token("www.googleapis.com"), "synthetic-drive-token")
+            api = EnvironmentGoogleAPI()
+            self.assertEqual(api._token_for_host("sheets.googleapis.com"), "synthetic-sheets-token")
+            self.assertEqual(api._token_for_host("www.googleapis.com"), "synthetic-drive-token")
         self.assertEqual(load.call_count, 2)
         self.assertEqual(sheets.refreshes, 1)
         self.assertEqual(drive.refreshes, 1)
 
     def test_docs_export_uses_drive_read_scope_and_returns_version(self):
-        api = GoogleAPI()
+        api = EnvironmentGoogleAPI()
         api.request = Mock(side_effect=[
             ({"id": "synthetic_document_01", "mimeType": "application/vnd.google-apps.document",
               "version": "42", "trashed": False}, {}),
@@ -57,7 +57,7 @@ class GoogleAuthAdapterTests(unittest.TestCase):
         self.assertTrue(urls[-1].endswith("mimeType=text%2Fplain"))
 
     def test_non_document_is_rejected_before_export(self):
-        api = GoogleAPI()
+        api = EnvironmentGoogleAPI()
         api.request = Mock(return_value=({"id": "synthetic_document_01", "mimeType": "audio/mpeg",
                                          "version": "1", "trashed": False}, {}))
         with self.assertRaisesRegex(ValueError, "not an available Google document"):

@@ -1,7 +1,6 @@
 """Google API adapter. ADC supplies credentials outside the skill package."""
 import hashlib
 import json
-import os
 import re
 import time
 import urllib.error
@@ -44,28 +43,9 @@ class GoogleAPI:
     def __init__(self, writable=False):
         self.writable = writable
         self.credentials = None
-        self.environment_credentials = {}
         self.opener = urllib.request.build_opener(NoRedirect())
 
-    def _credential_for_host(self, host):
-        binding = {
-            "sheets.googleapis.com": "GOOGLE_SHEETS_OAUTH",
-            "www.googleapis.com": "GOOGLE_DRIVE_OAUTH",
-            "upload.googleapis.com": "GOOGLE_DRIVE_OAUTH",
-        }.get(host)
-        if binding and binding in os.environ:
-            if binding not in self.environment_credentials:
-                try:
-                    info = json.loads(os.environ[binding])
-                    if info.get("type") != "authorized_user":
-                        raise ValueError("unsupported credential type")
-                    from google.oauth2.credentials import Credentials
-                    scopes = info.get("scopes") or None
-                    self.environment_credentials[binding] = Credentials.from_authorized_user_info(
-                        info, scopes=scopes)
-                except Exception:
-                    raise GoogleError("Google credential binding") from None
-            return self.environment_credentials[binding]
+    def _token(self):
         try:
             if self.credentials is None:
                 import google.auth
@@ -73,33 +53,23 @@ class GoogleAPI:
                 if self.writable:
                     scopes.append(DRIVE_FILE)
                 self.credentials, _ = google.auth.default(scopes=scopes)
-        except Exception:
-            raise GoogleError("Google authentication") from None
-        return self.credentials
-
-    def _token(self, host):
-        try:
-            credentials = self._credential_for_host(host)
-            if not credentials.valid:
+            if not self.credentials.valid:
                 from google.auth.transport.requests import Request
-                credentials.refresh(Request())
-            if not credentials.token:
+                self.credentials.refresh(Request())
+            if not self.credentials.token:
                 raise ValueError()
-            return credentials.token
-        except GoogleError:
-            raise
+            return self.credentials.token
         except Exception:
             raise GoogleError("Google authentication") from None
 
-    def request(self, method, url, body=None, headers=None, operation="Google request",
-                stream_hash=False, raw_response=False):
+    def request(self, method, url, body=None, headers=None, operation="Google request", stream_hash=False):
         parsed = urllib.parse.urlsplit(url)
         if (parsed.scheme != "https" or parsed.hostname not in HOSTS or parsed.port not in (None, 443)
                 or parsed.username or parsed.password or parsed.fragment):
             raise ValueError("URL outside the Google API allowlist")
         if method != "GET" and not self.writable:
             raise ValueError("Read-only Google adapter cannot write")
-        base = {"Authorization": "Bearer " + self._token(parsed.hostname)}
+        base = {"Authorization": "Bearer " + self._token()}
         if headers:
             base.update(headers)
         if isinstance(body, (dict, list)):
@@ -119,8 +89,7 @@ class GoogleAPI:
                     raw = response.read(32 * 1024 * 1024 + 1)
                     if len(raw) > 32 * 1024 * 1024:
                         raise GoogleError(operation)
-                    value = raw if raw_response else (json.loads(raw) if raw else {})
-                    return value, dict(response.headers.items(), __http_status__=response.status)
+                    return (json.loads(raw) if raw else {}, dict(response.headers.items(), __http_status__=response.status))
             except urllib.error.HTTPError as exc:
                 if method == "PUT" and exc.code == 308:
                     return {}, dict(exc.headers.items(), __http_status__=308)
@@ -195,26 +164,16 @@ class GoogleAPI:
         return props, sheet, rows
 
     def document(self, doc_id):
-        doc_id = resource_id(doc_id)
-        metadata, _ = self.request(
-            "GET", f"https://www.googleapis.com/drive/v3/files/{doc_id}"
-            + query({"fields": "id,mimeType,version,trashed"}),
-            operation="SEO document metadata read")
-        if (metadata.get("id") != doc_id or metadata.get("mimeType") != "application/vnd.google-apps.document"
-                or metadata.get("trashed") is True):
-            raise ValueError("Linked source is not an available Google document")
-        body, _ = self.request(
-            "GET", f"https://www.googleapis.com/drive/v3/files/{doc_id}/export"
-            + query({"mimeType": "text/plain"}),
-            operation="SEO document content read", raw_response=True)
-        try:
-            text = body.decode("utf-8")
-        except UnicodeDecodeError:
-            raise GoogleError("SEO document content read") from None
-        revision = metadata.get("version")
-        if revision is None:
-            raise ValueError("Linked Google document has no version metadata")
-        return text, str(revision)
+        data, _ = self.request("GET", f"https://docs.googleapis.com/v1/documents/{resource_id(doc_id)}", operation="SEO document read")
+        def text_in(value):
+            if isinstance(value, dict):
+                if "textRun" in value:
+                    return value["textRun"].get("content", "")
+                return "".join(text_in(v) for v in value.values())
+            if isinstance(value, list):
+                return "".join(text_in(v) for v in value)
+            return ""
+        return text_in(data.get("body", {})), data.get("revisionId")
 
     def file(self, fid):
         url = f"https://www.googleapis.com/drive/v3/files/{resource_id(fid)}"
