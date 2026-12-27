@@ -2,7 +2,7 @@
 
 ## Scope and source provenance
 
-Target checkout: `skacademymedia/skmedia`, branch `main` at qualification start, local and remote commit `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`. The initial connected checkout `/workspace/EDITROOM` is a different repository with only an initialization note; it was left unchanged. This report and installed skills are staged in `skmedia`.
+Target checkout: `skacademymedia/skmedia`. The migration branch is `a3-combined-phase-01`; its verified remote head and remote `main` are `2025afa192f1b3165396a26e1c423fb1dac06a92`. The current fresh task checked out the equivalent migration tree at local commit `1e7f984debb6e47af88dfafe354026fadc6936df` (Git tree `080d42d523c9cae01c4032ccfcbca44aecf253aa`). The initial connected checkout `/workspace/EDITROOM` is a different repository with only an initialization note; it was left unchanged. This report and installed skills are staged in `skmedia`.
 
 Uploaded package SHA-256 values:
 
@@ -39,6 +39,8 @@ Checks run:
 - Existing `skmedia` repository test suite: PASS, 124 tests, including a synthetic FFmpeg render and the new three-skill contract test.
 - `pip check`: PASS, no broken requirements.
 - Read-only Cloud readiness helper: PASS in the current runtime; worker health/auth/capability checks, four spreadsheet metadata reads, approved Drive folder metadata and `canAddChildren` passed. Requested scope lists were empty in the bound credential JSON; granted scopes were reported separately. No writes occurred.
+- Fresh-task setup: PASS. The saved installer ran in the fresh task; Python 3.12.14, FFmpeg and FFprobe were available, the pinned requirements installed, and Skill 01 reference validation passed. The fresh-task readiness helper again passed worker and Google read-only checks with zero production operations.
+- Fresh-task Skill 03 checks: PASS, 59 unit tests; schema validation accepted a valid receipt and rejected an invalid one; synthetic qualification exercised four styles and 16 rows, repeated safely, and recorded zero live writes. Python compilation passed for all three script directories and the readiness helper.
 
 Skill 02 local final-output verification remains unrun because that requires a worker-produced output. The synthetic contract test covers the package receipt input and delivery planning but does not link the separate PREPARED output to a verified artifact. This phase did not fabricate READY data or a completion timestamp to bridge contracts.
 
@@ -50,7 +52,7 @@ Both existing Google bindings parsed in memory as `authorized_user` credentials 
 
 ## Environment and publication
 
-The Cloud runtime is connected and all four requested environment bindings are present, including direct runtime worker URL/token and Sheets/Drive OAuth values. This report never records their values. A restricted network/setup draft and startup instructions must be reviewed and published by the owner; draft save is not publication. Fresh-task behavior has not been verified.
+The fresh Cloud task is connected and all four requested bindings are present as direct runtime environment variables. Their values are not recorded. Fresh-task setup, worker authentication, and read-only Google checks passed. The current published environment still enforced unrestricted networking during that task. A revised draft (revision 2) now saves restricted egress for GitHub, Python package hosts, the approved worker, and the Google API hosts used by the readiness helper. The owner must publish that draft; it has not been applied to the running task. The new restricted policy still needs a fresh task check after publication.
 
 ## Acceptance checkpoint
 
@@ -59,20 +61,20 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | A. Three source packages verified | PASS | SHA-256, safe paths; content manifest and fonts verified |
 | B. Three skills installed/discoverable | PASS | Three `.agents/skills` directories installed |
 | C. Approved behavior and schemas preserved | PASS for packaged behavior | All original package files are retained and inventoried; both reference decisions pass their supplied validators; synthetic Skill 02 preparation passes. Production worker execution and final artifact review remain outside this phase |
-| D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
-| E. Local tests pass | PASS | 124 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
+| D. Reproducible setup | PASS | Saved Cloud installer was executed in a fresh task in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed |
+| E. Local tests pass | PASS | 124 repository tests from the prior qualification; fresh task reran 59 delivery tests, schema/synthetic checks, compilation and readiness helper successfully |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
 | G. Remote contains implementation | PASS | PR #1 was merged. Remote `main` contains the implementation; the final tree was verified against local `HEAD`. |
-| H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved and pinned to the migration commit; owner must publish |
-| I. Fresh task starts | PENDING | Requires publication and new task |
+| H. Cloud configuration published | PENDING | Restricted-network/install/start draft revision 2 saved and pinned to remote migration tree; owner must publish |
+| I. Fresh task starts | PASS (current published revision) | Fresh task started and ran setup successfully. Restricted policy draft revision 2 still requires publication and its own fresh task check |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
-| K. Required Google read operations | PENDING | Registry metadata/headers and four-account registry pass; only a three-document metadata sample was checked, with source/media joins still outstanding |
+| K. Required Google read operations | PASS for readiness reads | Fresh task read registry metadata, approved Drive folder metadata and capability. Coverage of all linked Docs and media remains outstanding |
 | L. Three-skill contract integration | PASS for synthetic contract | The added contract test validates Skill 01 and Skill 02 reference decisions, Skill 03 receipt acceptance and a zero-write 16-record plan. Actual worker output/handoff remains pending |
-| M. Synthetic end-to-end planning | PENDING | Three-skill synthetic contract planning passes from the package's receipt fixtures; a single fixture linking Skill 02 preparation output through to Skill 03 planning remains unimplemented |
+| M. Synthetic end-to-end planning | PASS for documented package fixtures | Synthetic contract test and Skill 03 qualification passed; they do not model a verified production worker artifact or fabricate its completion timestamp |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
 
-Do not start a pilot. The owner must publish the saved Cloud draft; the task cannot publish itself. The missing worker handoff evidence is still required for worker image/font-selection qualification. Then start a fresh task and verify its repository checkout, Python/FFmpeg tools, worker bindings and read-only Google access before considering any separately authorized pilot.
+Do not start a pilot. The owner must publish Cloud draft revision 2; the task cannot publish itself. Then start a fresh task from that revision and repeat readiness checks under restricted egress. The missing worker handoff evidence is still required for worker image/font-selection qualification. The available checks establish Google registry/folder read readiness but not access to every linked Doc or source media file. No production render, Drive upload, registry write or schedule activation occurred.
 
 Git record: PR #1 was merged to `main`; direct Git transport rejected the runtime credential, so the authenticated Git Database API was used for the verified fast-forward. The repository's `main` and migration branch both contain the installed skills. The final response records exact local and remote commits.
