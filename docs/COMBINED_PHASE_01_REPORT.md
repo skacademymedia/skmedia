@@ -52,7 +52,7 @@ Both existing Google bindings parsed in memory as `authorized_user` credentials 
 
 ## Environment and publication
 
-The fresh Cloud task is connected and all four requested bindings are present as direct runtime environment variables. Their values are not recorded. Fresh-task setup, worker authentication, and read-only Google checks passed. The current published environment still enforced unrestricted networking during that task. A revised draft (revision 2) now saves restricted egress for GitHub, Python package hosts, the approved worker, and the Google API hosts used by the readiness helper. The owner must publish that draft; it has not been applied to the running task. The new restricted policy still needs a fresh task check after publication.
+The fresh Cloud task is connected and all four requested bindings are present as direct runtime environment variables. Their values are not recorded. Fresh-task setup, worker authentication, and read-only Google checks passed. The current published environment still enforced unrestricted networking during that task. The current draft (revision 3) saves restricted egress for GitHub, Python package hosts, the approved worker, and the Google API hosts used by the readiness helper. The owner must publish that draft; it has not been applied to the running task. The new restricted policy still needs a fresh task check after publication.
 
 ## Acceptance checkpoint
 
@@ -65,8 +65,8 @@ The fresh Cloud task is connected and all four requested bindings are present as
 | E. Local tests pass | PASS | 124 repository tests from the prior qualification; fresh task reran 59 delivery tests, schema/synthetic checks, compilation and readiness helper successfully |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
 | G. Remote contains implementation | PASS | PR #1 was merged. Remote `main` contains the implementation; the final tree was verified against local `HEAD`. |
-| H. Cloud configuration published | PENDING | Restricted-network/install/start draft revision 2 saved and pinned to remote migration tree; owner must publish |
-| I. Fresh task starts | PASS (current published revision) | Fresh task started and ran setup successfully. Restricted policy draft revision 2 still requires publication and its own fresh task check |
+| H. Cloud configuration published | PENDING | Restricted-network/install/start draft revision 3 saved and pinned to remote migration tree; owner must publish |
+| I. Fresh task starts | PASS (current published revision) | Fresh task started and ran setup successfully. Restricted policy draft revision 3 still requires publication and its own fresh task check |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PASS for readiness reads | Fresh task read registry metadata, approved Drive folder metadata and capability. Coverage of all linked Docs and media remains outstanding |
 | L. Three-skill contract integration | PASS for synthetic contract | The added contract test validates Skill 01 and Skill 02 reference decisions, Skill 03 receipt acceptance and a zero-write 16-record plan. Actual worker output/handoff remains pending |
