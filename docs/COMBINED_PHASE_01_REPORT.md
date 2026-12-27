@@ -70,7 +70,7 @@ The fresh Cloud task is connected and all four requested bindings are present as
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PASS for readiness reads | Fresh task read registry metadata, approved Drive folder metadata and capability. Coverage of all linked Docs and media remains outstanding |
 | L. Three-skill contract integration | PASS for synthetic contract | The added contract test validates Skill 01 and Skill 02 reference decisions, Skill 03 receipt acceptance and a zero-write 16-record plan. Actual worker output/handoff remains pending |
-| M. Synthetic end-to-end planning | PASS for documented package fixtures | Synthetic contract test and Skill 03 qualification passed; they do not model a verified production worker artifact or fabricate its completion timestamp |
+| M. Synthetic end-to-end planning | PENDING | Existing contract test validates Skill 01/Skill 02 decision inputs and Skill 03 package receipt fixtures, but no single orchestration fixture passes an actual Skill 02 output through delivery planning. The required explicit adapter/handoff remains to be implemented and regression tested |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
