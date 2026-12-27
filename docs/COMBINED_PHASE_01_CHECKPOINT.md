@@ -9,8 +9,8 @@
 - **Cloud:** restricted network, install script and start instructions are saved in the draft; publication not performed.
 - **Verified:** all 3 package inventories; content manifest; fonts; editorial references; 59 delivery tests; synthetic delivery; 123 existing repository tests; worker health/auth status; Google OAuth refresh and registry metadata/header reads.
 - **Fresh setup command:** rerun successfully in this current runtime using `.venv` and the pinned skill lock; `pip check` clean. This does not verify a newly published task.
-- **Not verified:** cross-skill orchestration; Google Docs/source-linked data/account registry; worker image/font-selection attestation; fresh task; remote availability.
+- **Not verified:** cross-skill orchestration; full Google Docs/source/media relationship joins (three linked Doc metadata samples passed); worker image/font-selection attestation; fresh task.
 - **Production activity:** renders 0; Drive writes 0; registry writes 0; schedule not activated.
-- **Resume:** review/merge the draft PR through the repository's supported process. Obtain the missing worker handoff evidence and account-registry source. Complete remaining integration and fresh-task checks after publication.
+- **Resume:** review/merge the draft PR through the repository's supported process. Obtain the missing worker handoff evidence. Complete remaining integration and fresh-task checks after publication.
 
 See [`COMBINED_PHASE_01_REPORT.md`](COMBINED_PHASE_01_REPORT.md) for package hashes, detailed commands and criterion evidence.

@@ -43,7 +43,7 @@ The full repository test suite, Skill 02 end-to-end local media preparation/veri
 
 The runtime worker URL matched the approved origin. Public `/health` returned HTTP 200, anonymous `/v1/status` returned 401, and authenticated `/v1/status` returned 200 with service identity `a3-cce-edit-room`. Advertised capabilities included `idempotent_job_submission`, `asynchronous_render_execution`, `job_status`, `safe_failed_stage_retry`, `verified_artifact_download` and bounded digest-verified asset ingest. This matches the package's current generic `/v1/jobs` contract; no retired `/v1/batches` call was made. No redirect was followed and no job was submitted. The handoff document named in the mission was not present among the uploaded files, so current worker image and operator-confirmed font selection evidence were not independently established.
 
-Both existing Google bindings parsed in memory as `authorized_user` credentials and refresh succeeded. Granted Sheets scopes include `spreadsheets`; granted Drive scopes include `drive.file` and `drive.readonly`. Read-only metadata/first-row requests succeeded for CCE, CSE and Content Registry; CCE tab `CCE_MEDIA_REGISTRY` was found. These observations do not prove write permission, access to linked Google Docs, or the actual account registry. No records were written.
+Both existing Google bindings parsed in memory as `authorized_user` credentials and refresh succeeded. Granted Sheets scopes include `spreadsheets`; granted Drive scopes include `drive.file` and `drive.readonly`. Read-only metadata/first-row requests succeeded for CCE, CSE and Content Registry; CCE tab `CCE_MEDIA_REGISTRY` was found. The installed Skill 03's Account Registry reference was checked read-only: `Sheet1` has header `PE_ACCOUNT_ID`, with four nonempty unique IDs. A CSE scan found 1,440 unique linked document IDs; metadata access succeeded for a bounded sample of three. These checks do not prove access to every linked Doc or Drive media file, or verify all current style/content relationships. No records were written.
 
 ## Environment and publication
 
@@ -63,7 +63,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved; owner must review and publish |
 | I. Fresh task starts | PENDING | Requires publication and new task |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
-| K. Required Google read operations | PENDING | Registry metadata/headers pass; Docs, full data joins and account registry unresolved |
+| K. Required Google read operations | PENDING | Registry metadata/headers and four-account registry pass; only a three-document metadata sample was checked, with source/media joins still outstanding |
 | L. Three-skill contract integration | PENDING | No package-provided master orchestration or integration fixtures |
 | M. Synthetic end-to-end planning | PENDING | Skill 03 synthetic pass; full three-skill integration absent |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
