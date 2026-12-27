@@ -34,6 +34,7 @@ python3 .agents/skills/a3-editorial-intelligence/scripts/validate_decision.py .a
 python3 -m unittest discover -s .agents/skills/a3-content-registry-delivery/tests -p 'test_*.py' -v
 python3 .agents/skills/a3-content-registry-delivery/tests/validate_schema.py
 python3 .agents/skills/a3-content-registry-delivery/tests/qualify_synthetic.py
+python3 -m unittest tests.test_three_skill_synthetic -v
 python3 -m compileall -q .agents/skills/a3-editorial-intelligence/scripts .agents/skills/a3-ffmpeg-execution/scripts .agents/skills/a3-content-registry-delivery/scripts
 ```
 

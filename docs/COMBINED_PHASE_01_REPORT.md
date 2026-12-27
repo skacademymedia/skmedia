@@ -31,11 +31,12 @@ Checks run:
 - Skill 03 supplied unit suite: PASS, 59 tests.
 - Skill 03 schema validation: PASS; valid receipt accepted, invalid receipt rejected; zero live writes.
 - Skill 03 synthetic qualification: PASS; 4 distinct uploads and 16 rows exercised with fake APIs; repeat created zero new uploads/rows; zero live writes.
+- Three-skill synthetic contract test: PASS; Skill 01 and Skill 02 reference validators passed, Skill 03 accepted its packaged synthetic execution receipts, and the fake delivery API produced a 16-row plan with zero uploads or appends. This tests the package handoff contract but does not consume the separate Skill 02 PREPARED output as a verified worker artifact.
 - Python compilation for all three script directories: PASS.
 - Skill 02 font SHA-256 attestations: PASS for all three fonts.
 - Skill 02 CLI help invocation: PASS. No production render was submitted.
 - Skill 02 synthetic execution preparation: PASS; six generated test clips and a synthetic narration produced a PREPARED receipt, six prepared clips, caption output and a plan under `/tmp`. This did not submit a worker job or verify a final render.
-- Existing `skmedia` repository test suite: PASS, 123 tests, including a synthetic FFmpeg render.
+- Existing `skmedia` repository test suite: PASS, 124 tests, including a synthetic FFmpeg render and the new three-skill contract test.
 - `pip check`: PASS, no broken requirements.
 
 The full repository test suite, Skill 02 end-to-end local media preparation/verification, and cross-skill orchestration tests remain to be run. The supplied packages do not include a master orchestration layer or integration fixture. This phase did not fabricate READY data or a completion timestamp to bridge contracts.
@@ -58,7 +59,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | B. Three skills installed/discoverable | PASS | Three `.agents/skills` directories installed |
 | C. Approved behavior and schemas preserved | PENDING | Both reference decisions pass their validators; Skill 02 synthetic preparation passed. Worker execution and final output review remain unrun |
 | D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
-| E. Local tests pass | PASS | 123 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
+| E. Local tests pass | PASS | 124 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
 | G. Remote contains implementation | PASS | GitHub Git Database API created branch `a3-combined-phase-01`; its current head is `17094f7d37b17f1a1bf3e39697b13b72b0af8b4c`, with a tree SHA matching local `HEAD`. PR #1 is open and ready for review: https://github.com/skacademymedia/skmedia/pull/1. Remote `main` remains unchanged at `65a81a4771fd097dd638a2d4f8dff9d9eac14ac2`. |
 | H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved; owner must review and publish |
@@ -66,7 +67,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PENDING | Registry metadata/headers and four-account registry pass; only a three-document metadata sample was checked, with source/media joins still outstanding |
 | L. Three-skill contract integration | PENDING | Skill 01 decision passes Skill 02 validation/preparation; Skill 03 accepts verified execution receipts, but no worker output or authoritative offer/completion handoff is available to demonstrate delivery planning from that output |
-| M. Synthetic end-to-end planning | PENDING | Skill 03 synthetic pass and Skill 02 synthetic preparation pass independently; a full three-skill fixture remains absent |
+| M. Synthetic end-to-end planning | PENDING | Three-skill synthetic contract planning passes from the package's receipt fixtures; a single fixture linking Skill 02 preparation output through to Skill 03 planning remains unimplemented |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
