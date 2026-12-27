@@ -34,6 +34,7 @@ Checks run:
 - Python compilation for all three script directories: PASS.
 - Skill 02 font SHA-256 attestations: PASS for all three fonts.
 - Skill 02 CLI help invocation: PASS. No production render was submitted.
+- Skill 02 synthetic execution preparation: PASS; six generated test clips and a synthetic narration produced a PREPARED receipt, six prepared clips, caption output and a plan under `/tmp`. This did not submit a worker job or verify a final render.
 - Existing `skmedia` repository test suite: PASS, 123 tests, including a synthetic FFmpeg render.
 - `pip check`: PASS, no broken requirements.
 
@@ -55,7 +56,7 @@ The Cloud runtime is connected and all four requested environment bindings are p
 |---|---|---|
 | A. Three source packages verified | PASS | SHA-256, safe paths; content manifest and fonts verified |
 | B. Three skills installed/discoverable | PASS | Three `.agents/skills` directories installed |
-| C. Approved behavior and schemas preserved | PENDING | Supplied schema/validator passes; package behavior tests limited to supplied suite |
+| C. Approved behavior and schemas preserved | PENDING | Both reference decisions pass their validators; Skill 02 synthetic preparation passed. Worker execution and final output review remain unrun |
 | D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
 | E. Local tests pass | PASS | 123 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
@@ -64,8 +65,8 @@ The Cloud runtime is connected and all four requested environment bindings are p
 | I. Fresh task starts | PENDING | Requires publication and new task |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PENDING | Registry metadata/headers and four-account registry pass; only a three-document metadata sample was checked, with source/media joins still outstanding |
-| L. Three-skill contract integration | PENDING | No package-provided master orchestration or integration fixtures |
-| M. Synthetic end-to-end planning | PENDING | Skill 03 synthetic pass; full three-skill integration absent |
+| L. Three-skill contract integration | PENDING | Skill 01 decision passes Skill 02 validation/preparation; Skill 03 accepts verified execution receipts, but no worker output or authoritative offer/completion handoff is available to demonstrate delivery planning from that output |
+| M. Synthetic end-to-end planning | PENDING | Skill 03 synthetic pass and Skill 02 synthetic preparation pass independently; a full three-skill fixture remains absent |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
