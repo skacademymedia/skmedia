@@ -25,6 +25,14 @@ ffmpeg -version
 ffprobe -version
 ```
 
+After the runtime bindings are available, run the read-only Cloud readiness check:
+
+```sh
+.venv/bin/python scripts/a3_cloud_readiness.py
+```
+
+It requires the approved worker origin and checks public health, anonymous and authenticated status, service identity and required capabilities. It refreshes the existing Google authorized-user bindings in memory, reads metadata for CCE, CSE, Content Registry and Account Registry, and reads the approved Drive folder's `canAddChildren` capability. It prints requested and granted scope metadata separately. It performs no render, upload, sheet write or scheduling action; it exits nonzero on a failed prerequisite. It never prints credentials or authorization headers.
+
 The Cloud runtime bindings are `EDIT_ROOM_WORKER_URL`, `EDIT_ROOM_WORKER_TOKEN`, `GOOGLE_SHEETS_OAUTH` and `GOOGLE_DRIVE_OAUTH`. Worker URL is ordinary configuration; tokens and OAuth JSON are protected runtime values. Do not echo them, save them to files, or include them in logs. Skill 03 uses Google authorized-user credentials through the supported `google-auth` library. Requested and granted scopes are distinct; read planning only needs the approved read scopes. Do not probe write access by making a write.
 
 ## Check commands
@@ -35,6 +43,7 @@ python3 -m unittest discover -s .agents/skills/a3-content-registry-delivery/test
 python3 .agents/skills/a3-content-registry-delivery/tests/validate_schema.py
 python3 .agents/skills/a3-content-registry-delivery/tests/qualify_synthetic.py
 python3 -m unittest tests.test_three_skill_synthetic -v
+python3 scripts/a3_cloud_readiness.py
 python3 -m compileall -q .agents/skills/a3-editorial-intelligence/scripts .agents/skills/a3-ffmpeg-execution/scripts .agents/skills/a3-content-registry-delivery/scripts
 ```
 
