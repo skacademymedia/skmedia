@@ -35,6 +35,18 @@ It requires the approved worker origin and checks public health, anonymous and a
 
 The Cloud runtime bindings are `EDIT_ROOM_WORKER_URL`, `EDIT_ROOM_WORKER_TOKEN`, `GOOGLE_SHEETS_OAUTH` and `GOOGLE_DRIVE_OAUTH`. Worker URL is ordinary configuration; tokens and OAuth JSON are protected runtime values. Do not echo them, save them to files, or include them in logs. Skill 03 uses Google authorized-user credentials through the supported `google-auth` library. Requested and granted scopes are distinct; read planning only needs the approved read scopes. Do not probe write access by making a write.
 
+## Skill 02 to Skill 03 handoff
+
+After a real Skill 02 output has reached `SUCCEEDED` and `TECHNICALLY_VERIFIED`, create an `a3-skill02-delivery-handoff/v1` JSON file with `identity` (`content_id`, `offer_id`, `content_type`, and an `evidence` reference for each identity field) and exactly one entry per style. Each style entry points to the final MP4, Skill 02 execution receipt and technical verification JSON, and includes `completion.verified_at` plus a completion evidence reference from an authoritative source. The adapter does not generate receipts or infer timestamps.
+
+Build the validated Skill 03 input with:
+
+```sh
+.venv/bin/python scripts/a3_build_delivery_input.py --handoff /secure/work/handoff.json --output /secure/work/delivery-input.json
+```
+
+The command validates receipt state, technical checks, artifact hashes and sizes, content/style identity, explicit identity evidence, and completion evidence before writing the input. It performs no render, upload, registry write or scheduling action. Preserve the input and source evidence with the execution receipt for recovery. The synthetic integration test uses fake success receipts and fake registry APIs only.
+
 ## Check commands
 
 ```sh
@@ -44,8 +56,14 @@ python3 .agents/skills/a3-content-registry-delivery/tests/validate_schema.py
 python3 .agents/skills/a3-content-registry-delivery/tests/qualify_synthetic.py
 python3 -m unittest tests.test_three_skill_synthetic -v
 python3 scripts/a3_cloud_readiness.py
-python3 -m compileall -q .agents/skills/a3-editorial-intelligence/scripts .agents/skills/a3-ffmpeg-execution/scripts .agents/skills/a3-content-registry-delivery/scripts
+python3 -m compileall -q .agents/skills/a3-editorial-intelligence/scripts .agents/skills/a3-ffmpeg-execution/scripts .agents/skills/a3-content-registry-delivery/scripts scripts/a3_build_delivery_input.py
 ```
+
+The existing application's broader `tests/` suite is separate from these skill
+checks and imports NumPy and ONNX Runtime for its audio/controller tests. Those
+packages are pinned in the repository's application requirements, but are not
+installed for this lightweight skill workflow. In the Cloud skill environment
+the broad suite's discovery run will report import errors for those modules.
 
 Run only synthetic tests during setup. `deliver` can create Drive files and registry rows; rendering sends production work to the worker. Those commands require separate explicit authorization. Read-only worker status and Google metadata checks are allowed for qualification. Delivery recovery uses the same authorization, inputs and persistent state; stop for conflicts or uncertain writes. See each skill's recovery reference before resuming.
 

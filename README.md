@@ -13,6 +13,46 @@ qualified VPS deployment or production controller. Read `MISSION_CHECKPOINT.md`
 and `A3_CCE_EDIT_ROOM_VPS_DEPLOYMENT_AND_DEPENDENCY_RESOLUTION_REPORT_V1.4.md`
 before using it for live work.
 
+## Installed A3 skill workflow
+
+This repository also installs the three approved A3 skills under
+`.agents/skills/`: **Editorial Intelligence** validates and explains an
+editorial decision; **FFmpeg Execution** prepares the edit and, only when
+separately authorized, submits it to the remote worker and verifies the
+artifact; **Content Registry Delivery** validates delivery inputs and plans or
+delivers the four-style batch. Skill 03 delivery is gated separately from
+rendering and planning.
+
+For Cloud setup, environment bindings, pinned dependencies, recovery notes,
+and read-only qualification commands, follow
+[`docs/A3_SKILLS_CLOUD_SETUP.md`](docs/A3_SKILLS_CLOUD_SETUP.md). The runtime
+requires Python 3.12+, FFmpeg and FFprobe. Install the pinned skill dependencies
+with:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --disable-pip-version-check -r requirements-a3-skills.lock
+```
+
+Cloud worker URL is ordinary configuration. The worker token and Google
+authorized-user JSON are protected runtime bindings; do not store them in the
+repository, logs, command history, or temporary files. The read-only check is
+`.venv/bin/python scripts/a3_cloud_readiness.py`.
+
+The explicit Skill 02-to-Skill 03 adapter is
+`scripts/a3_build_delivery_input.py`. It requires authoritative identity
+references and per-style completion timestamps/evidence, then verifies the
+execution receipt, technical checks, MP4 digest and size. It does not invent
+missing identifiers or completion times. Its synthetic no-write contract test
+is `python3 -m unittest tests.test_three_skill_synthetic -v`. See the setup
+document for the handoff JSON requirements and recovery procedure.
+
+Do not run a render, Drive upload, registry write, publication, or schedule
+activation as part of setup or qualification. Those operations need separate
+authorization. Publish repository changes through the approved GitHub branch
+and PR process; Cloud drafts require owner review and publication before a new
+task can verify the saved configuration.
+
 ## Local checks
 
 ```sh

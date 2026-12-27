@@ -31,7 +31,7 @@ Checks run:
 - Skill 03 supplied unit suite: PASS, 59 tests.
 - Skill 03 schema validation: PASS; valid receipt accepted, invalid receipt rejected; zero live writes.
 - Skill 03 synthetic qualification: PASS; 4 distinct uploads and 16 rows exercised with fake APIs; repeat created zero new uploads/rows; zero live writes.
-- Three-skill synthetic contract test: PASS; Skill 01 and Skill 02 reference validators passed, Skill 03 accepted its packaged synthetic execution receipts, and the fake delivery API produced a 16-row plan with zero uploads or appends. This tests the package handoff contract but does not consume the separate Skill 02 PREPARED output as a verified worker artifact.
+- Three-skill synthetic handoff: PASS; Skill 01 and Skill 02 reference validators passed, the new handoff adapter validated four synthetic Skill 02 success receipts against their synthetic MP4 bytes, preserved explicit identity and completion evidence, and Skill 03 produced a 16-row plan with zero uploads or appends. This is a synthetic receipt fixture, not a worker-produced artifact.
 - Python compilation for all three script directories: PASS.
 - Skill 02 font SHA-256 attestations: PASS for all three fonts.
 - Skill 02 CLI help invocation: PASS. No production render was submitted.
@@ -41,8 +41,10 @@ Checks run:
 - Read-only Cloud readiness helper: PASS in the current runtime; worker health/auth/capability checks, four spreadsheet metadata reads, approved Drive folder metadata and `canAddChildren` passed. Requested scope lists were empty in the bound credential JSON; granted scopes were reported separately. No writes occurred.
 - Fresh-task setup: PASS. The saved installer ran in the fresh task; Python 3.12.14, FFmpeg and FFprobe were available, the pinned requirements installed, and Skill 01 reference validation passed. The fresh-task readiness helper again passed worker and Google read-only checks with zero production operations.
 - Fresh-task Skill 03 checks: PASS, 59 unit tests; schema validation accepted a valid receipt and rejected an invalid one; synthetic qualification exercised four styles and 16 rows, repeated safely, and recorded zero live writes. Python compilation passed for all three script directories and the readiness helper.
+- Adapter regression checks: PASS; one synthetic end-to-end contract test exercises the explicit handoff adapter and delivery plan, with no external writes. The 59-test Skill 03 suite and schema/synthetic qualification also pass after the change.
+- Full repository test discovery in the minimal skill environment: BLOCKED on undeclared-for-this-workflow `numpy`; four unrelated audio/controller test modules could not import it. No ASR or ML dependency was added to the Cloud skill requirements. The task-specific suites above passed.
 
-Skill 02 local final-output verification remains unrun because that requires a worker-produced output. The synthetic contract test covers the package receipt input and delivery planning but does not link the separate PREPARED output to a verified artifact. This phase did not fabricate READY data or a completion timestamp to bridge contracts.
+Skill 02 local final-output verification remains unrun because that requires a worker-produced output. The new adapter accepts only an explicit successful execution receipt, a matching technical-verification document and actual MP4 bytes; its synthetic integration fixture uses fake success receipts and clearly labeled synthetic evidence. Production completion time or identity is never inferred. This phase did not fabricate READY editorial decisions or production completion evidence.
 
 ## Read-only service evidence
 
@@ -52,7 +54,7 @@ Both existing Google bindings parsed in memory as `authorized_user` credentials 
 
 ## Environment and publication
 
-The fresh Cloud task is connected and all four requested bindings are present as direct runtime environment variables. Their values are not recorded. Fresh-task setup, worker authentication, and read-only Google checks passed. The current published environment still enforced unrestricted networking during that task. The current draft (revision 3) saves restricted egress for GitHub, Python package hosts, the approved worker, and the Google API hosts used by the readiness helper. The owner must publish that draft; it has not been applied to the running task. The new restricted policy still needs a fresh task check after publication.
+The fresh Cloud task is connected and all four requested bindings are present as direct runtime environment variables. Their values are not recorded. Fresh-task setup, worker authentication, and read-only Google checks passed. The current published environment still enforced unrestricted networking during that task. The current draft saves restricted egress for GitHub, Python package hosts, the approved worker, and the Google API hosts used by the readiness helper. The owner must publish that draft; it has not been applied to the running task. The new restricted policy still needs a fresh task check after publication.
 
 ## Acceptance checkpoint
 
@@ -62,19 +64,19 @@ The fresh Cloud task is connected and all four requested bindings are present as
 | B. Three skills installed/discoverable | PASS | Three `.agents/skills` directories installed |
 | C. Approved behavior and schemas preserved | PASS for packaged behavior | All original package files are retained and inventoried; both reference decisions pass their supplied validators; synthetic Skill 02 preparation passes. Production worker execution and final artifact review remain outside this phase |
 | D. Reproducible setup | PASS | Saved Cloud installer was executed in a fresh task in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed |
-| E. Local tests pass | PASS | 124 repository tests from the prior qualification; fresh task reran 59 delivery tests, schema/synthetic checks, compilation and readiness helper successfully |
+| E. Applicable skill and integration tests pass | PASS; unrelated full-suite imports BLOCKED | Fresh task passed 59 delivery tests, schema/synthetic checks, the new adapter integration test, compilation and readiness. Full repository discovery found four unrelated modules needing `numpy`; no extra ML dependency was installed |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
 | G. Remote contains implementation | PASS | PR #1 was merged. Remote `main` contains the implementation; the final tree was verified against local `HEAD`. |
-| H. Cloud configuration published | PENDING | Restricted-network/install/start draft revision 3 saved and pinned to remote migration tree; owner must publish |
-| I. Fresh task starts | PASS (current published revision) | Fresh task started and ran setup successfully. Restricted policy draft revision 3 still requires publication and its own fresh task check |
+| H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved and pinned to the latest remote migration tree; owner must publish |
+| I. Fresh task starts | PASS (current published revision) | Fresh task started and ran setup successfully. The restricted policy draft still requires publication and its own fresh task check |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PASS for readiness reads | Fresh task read registry metadata, approved Drive folder metadata and capability. Coverage of all linked Docs and media remains outstanding |
-| L. Three-skill contract integration | PASS for synthetic contract | The added contract test validates Skill 01 and Skill 02 reference decisions, Skill 03 receipt acceptance and a zero-write 16-record plan. Actual worker output/handoff remains pending |
-| M. Synthetic end-to-end planning | PENDING | Existing contract test validates Skill 01/Skill 02 decision inputs and Skill 03 package receipt fixtures, but no single orchestration fixture passes an actual Skill 02 output through delivery planning. The required explicit adapter/handoff remains to be implemented and regression tested |
+| L. Three-skill contract integration | PASS for synthetic contract | The handoff adapter validates the exact Skill 02 receipt/verification contract and sends the accepted four-style input to Skill 03 planning; no external writes occur |
+| M. Synthetic end-to-end planning | PASS for synthetic fixture | Synthetic Skill 01 and Skill 02 decision validation, four explicit synthetic success receipts, technical verification, artifact digest/size checks, and zero-write 16-record Skill 03 planning pass together. A real worker artifact remains unverified |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
 
-Do not start a pilot. The owner must publish Cloud draft revision 2; the task cannot publish itself. Then start a fresh task from that revision and repeat readiness checks under restricted egress. The missing worker handoff evidence is still required for worker image/font-selection qualification. The available checks establish Google registry/folder read readiness but not access to every linked Doc or source media file. No production render, Drive upload, registry write or schedule activation occurred.
+Do not start a pilot. The owner must publish the saved Cloud draft; the task cannot publish itself. Then start a fresh task from that revision and repeat readiness checks under restricted egress. The missing worker handoff evidence is still required for worker image/font-selection qualification. The available checks establish Google registry/folder read readiness but not access to every linked Doc or source media file. No production render, Drive upload, registry write or schedule activation occurred.
 
 Git record: PR #1 was merged to `main`; direct Git transport rejected the runtime credential, so the authenticated Git Database API was used for the verified fast-forward. The repository's `main` and migration branch both contain the installed skills. The final response records exact local and remote commits.
