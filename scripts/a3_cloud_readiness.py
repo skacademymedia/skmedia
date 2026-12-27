@@ -15,6 +15,9 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from a3_delivery_cli import EnvironmentGoogleAPI  # noqa: E402
+from registry_records import mapped_rows, source_records  # noqa: E402
 CONFIG = ROOT / ".agents/skills/a3-content-registry-delivery/assets/delivery-config.example.json"
 WORKER_ORIGIN = "https://ffmpeg.skartsacademy.com"
 REQUIRED_CAPABILITIES = {
@@ -157,6 +160,56 @@ def main():
         results["google_linked_source_reads"] = source_results
         if set(source_results.values()) != {"PASS"}:
             errors.append("linked_source_reads")
+
+        source_api = EnvironmentGoogleAPI()
+        media_fields = ("CONTENT_ID", "OFFER_ID", "CONTENT_TYPE", "STYLE_ID", "AUDIO_LINK", "STATUS",
+                        "S1_S1_VID", "S1_S2_VID", "S2_S1_VID", "S2_S2_VID",
+                        "S3_S1_VID", "S3_S2_VID", "S4_S1_VID", "S4_S2_VID")
+        script_fields = ("CONTENT_ID", "OFFER_ID", "CONTENT_TYPE", "CONTENT_SCRIPT", "AUDIO_DOC",
+                         "SEO_DOC", "STATUS")
+        _, media_sheet, media_raw = source_api.select_table(
+            config["cce_id"], config["cce_tab"], media_fields)
+        _, _, scripts_raw = source_api.select_table(
+            config["cse_id"], config["cse_tab"], script_fields)
+        _, media_rows = mapped_rows(media_raw, media_fields)
+        _, script_rows = mapped_rows(scripts_raw, script_fields)
+        valid_sets, invalid_sets = 0, 0
+        for record in script_rows:
+            identity = {key.lower(): record.get(key) for key in
+                        ("CONTENT_ID", "OFFER_ID", "CONTENT_TYPE")}
+            try:
+                source_records(media_rows, script_rows, identity)
+                valid_sets += 1
+            except ValueError:
+                invalid_sets += 1
+        video_fields = media_fields[6:]
+        video_ids, malformed_video_links = set(), 0
+        for record in media_rows:
+            for field in video_fields:
+                value = record.get(field)
+                if not value:
+                    continue
+                match = re.search(r"/file/d/([A-Za-z0-9_-]+)", str(value))
+                if match:
+                    video_ids.add(match.group(1))
+                else:
+                    malformed_video_links += 1
+        downloadable = 0
+        for file_id in sorted(video_ids):
+            item = source_api.file(file_id)
+            if item and not item.get("trashed") and item.get("capabilities", {}).get("canDownload"):
+                downloadable += 1
+        relationships_ok = (media_sheet.get("sheetId") == 1130017639 and
+                            valid_sets == len(script_rows) and invalid_sets == 0 and
+                            malformed_video_links == 0 and downloadable == len(video_ids))
+        results["google_source_relationships"] = {
+            "state": "PASS" if relationships_ok else "FAIL",
+            "cce_rows": len(media_rows), "cse_rows": len(script_rows),
+            "matched_content_sets": valid_sets, "invalid_content_sets": invalid_sets,
+            "source_video_links": len(video_ids), "source_video_metadata_readable": downloadable,
+        }
+        if not relationships_ok:
+            errors.append("source_relationships")
         results["google_requested_scope_counts"] = {
             "sheets": len(requested_sheets), "drive": len(requested_drive),
         }
