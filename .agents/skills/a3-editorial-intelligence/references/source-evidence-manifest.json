@@ -1,0 +1,573 @@
+{
+  "version": "1.0",
+  "governing_standard": "V5.3",
+  "skill_version": "1.0",
+  "scope": "Source files inspected for skill extraction. Hashes identify local files, including readback copies.",
+  "gaps": [
+    "Standalone initial V1 editorial prompt not located in inspected source set.",
+    "The original full Director specification was not separately retrieved. The V5.3 timeline contains Director references and observed visual descriptions.",
+    "Audio Doc was verified through the retained Google Docs readback. The readback hash does not identify a Google Docs export or current live revision.",
+    "Original audio assembly logs and verified word timestamps were unavailable. Pause and cue associations remain qualified.",
+    "Historical reports describe prior runs. Their operational claims were not rechecked against production."
+  ],
+  "sources": [
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v2.1-20261213\\A3_CCE_EDIT_ROOM_EDITORIAL_QUALITY_V2_1_READINESS_AND_BLOCKER.md",
+      "kind": "implementation_evidence",
+      "version": "V2.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 9373,
+      "sha256": "488b6753381756bc24201e17b32d4f79384188db1de57d8ba9ecc3007ef4bd99"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v2.1-20261213\\verify_editorial_candidate.py",
+      "kind": "implementation_evidence",
+      "version": "V2.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 4012,
+      "sha256": "540112a0255179e4be71ee19fb3fab5b16c72d012e5902713f6dc4296bfc8167"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v2.1-20261213\\OFFER_001_STYLE_01_V2_1_RENDER_MANIFEST.json",
+      "kind": "implementation_evidence",
+      "version": "V2.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 2446,
+      "sha256": "48ed0d75d76b376114a95e4653f1628ecfcc410ba824658604dddcbe22b6e5c2"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v3.0-20261214\\V3_0_REVIEW_RESULT.md",
+      "kind": "implementation_evidence",
+      "version": "V3.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 5595,
+      "sha256": "8267115d374af515885b9916dffa4bd5ef47e301017f2a5951ff8772814d764e"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v3.0-20261214\\audio_first_timeline_planner.py",
+      "kind": "implementation_evidence",
+      "version": "V3.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 11777,
+      "sha256": "28c53ca93eccf69515bc5e70c95988379975991fbc3c4f357a5619c8abad09fa"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v3.0-20261214\\editing_timeline.json",
+      "kind": "implementation_evidence",
+      "version": "V3.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 22192,
+      "sha256": "8a2d2274d1a2c4adf71523be042e16d562b122eaeefa223da2e4398d41da2cb6"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v3.0-20261214\\build_v3_ass.py",
+      "kind": "implementation_evidence",
+      "version": "V3.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 2624,
+      "sha256": "521885747b66d77bb1f60e6e02a86c0c0db2d8d0ded6c848dd1ec3f71cd5dfe6"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v4.0-20261214\\V4_0_REVIEW_RESULT.md",
+      "kind": "implementation_evidence",
+      "version": "V4.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 6772,
+      "sha256": "966ed0cb38329ab626e85bfb1e498b9ff3e95fb036a8f4b289045766a5d3c249"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v4.0-20261214\\audio_first_attention_planner.py",
+      "kind": "implementation_evidence",
+      "version": "V4.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 15027,
+      "sha256": "e67166c8c2a854527f3792495c7c2d363c52b55e1bd11787f16372a3443667bc"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v4.0-20261214\\attention_intervals.json",
+      "kind": "implementation_evidence",
+      "version": "V4.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 9837,
+      "sha256": "c41d62fc35eaec1b3d8b7fc86f97273def3be85ec95b084b91c99a078f57cb63"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v4.0-20261214\\word_timing_evidence.json",
+      "kind": "implementation_evidence",
+      "version": "V4.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 26115,
+      "sha256": "eb946f2832ca57d22f96064b5a307df9365eab5a7502e6ed9c1fb752149f2a56"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.0-20261215\\V5_0_FINAL_REVIEW_REPORT.md",
+      "kind": "implementation_evidence",
+      "version": "V5.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 12124,
+      "sha256": "9073289e186bf017b2c2d9d6266d6f4886276bd62ab96e718618b05f43a86fcb"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.0-20261215\\v5_editorial_config.json",
+      "kind": "implementation_evidence",
+      "version": "V5.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 5273,
+      "sha256": "3058627910985721186a82fd59c3b0fade9629247e3929fba10545e722edcfb8"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.0-20261215\\V5_0_IMPROVEMENT_ACCEPTANCE_MATRIX.md",
+      "kind": "implementation_evidence",
+      "version": "V5.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 4206,
+      "sha256": "0c5307af66decf08ad50d92e9e9e940b8173c6df0e012ac49f71a9733404133f"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.0-20261215\\build_v50_editorial_assets.py",
+      "kind": "implementation_evidence",
+      "version": "V5.0",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 9017,
+      "sha256": "d6d9f7c6d3472d979f9579c6344e83de95b1045943b35f6a7c08c3aa729673d7"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.1-20261215\\V5_1_FINAL_IMPLEMENTATION_REPORT.md",
+      "kind": "implementation_evidence",
+      "version": "V5.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 9250,
+      "sha256": "0db2aefac0a89c29a9d7fba9e35d27040b3cb7f3f6f2c0690060de5f063d31b3"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.1-20261215\\v51_typography_motion_config.json",
+      "kind": "implementation_evidence",
+      "version": "V5.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 10284,
+      "sha256": "d3826c3d201a315f6be1d578db911f638ef64f64e3e027b131ca3db5ba65789c"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.1-20261215\\v51_spacing_comparison.json",
+      "kind": "implementation_evidence",
+      "version": "V5.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 1164,
+      "sha256": "687aab7ab228736b43a2a4e63536b8412f8c656d84570c5f605d8727b42a8ba0"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.1-20261215\\v51_font_qualification.json",
+      "kind": "implementation_evidence",
+      "version": "V5.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 1218,
+      "sha256": "987ae05a8c1c7949ce9fe0161d39e03c47f20223900dbc46d4387e6dda12799f"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.1-20261215\\v51_zoom_in_regression_verification.json",
+      "kind": "implementation_evidence",
+      "version": "V5.1",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 951,
+      "sha256": "6a1fe3966b4af84073f55a380203ad5ba6fccaed2ac64b6499f6ea4717360321"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\v52_editorial_config.json",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 11372,
+      "sha256": "883a87dc3ee60015b4be4111633568a6af73754ddee8ec7d646ea8db665dd6d6"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\OFFER_001_STYLE_01_V5_2_EDITING_TIMELINE.json",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 74225,
+      "sha256": "cfe28fa50ec8a99c0638271ddd565f6d58e968a746e055bead4bf2ee3a83d592"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\v52_motion_trajectory_validation.json",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 5020,
+      "sha256": "8a9645574735c21a427bf323407f411052c779f99494234c1d9f2b85ea17eba7"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\v52_typography_qualification.json",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 1544,
+      "sha256": "6b564ef3314b647f7149a07237e313d02156804d171b383836f5d241fdb0a09a"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\v52_caption_validation.json",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 1781,
+      "sha256": "1170b9999c2e22997ef2571845e23e5f8c2900e94d309e579b3289bfca634b47"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.2-20261215\\prepare_v52_media.py",
+      "kind": "implementation_evidence",
+      "version": "V5.2",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 8664,
+      "sha256": "1dc93bdb8a1601a846caab933bf79194388031fc10bec3dc2488e3d498681b93"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\audio_event_map.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 10416,
+      "sha256": "5b847a8b7df44b264a675b6a661dde67a61849bef700adc0bec513c85dcb8d3d"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_audio_doc_verification.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 741,
+      "sha256": "8da2399f1ca17fcaaa2981e522ac78bc20c72ee08b42317361388633d4e4cf2a"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_audio_measurements.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 31972,
+      "sha256": "6804599644021bbcb71113fb74495d9e9459e7413488400cf0f5c2ba51ead305"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 740,
+      "sha256": "594477a8d2cfe9c7bcaf155ee95071b9d87e17ab5127a79cb3581d6412849936"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\narration.mp3",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 98688,
+      "sha256": "8dfe9320941325f8995514ed8700544b670c78cb8d6545761fe0ca53499abf06"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\OFFER_001_STYLE_01_V5_3_EDITING_TIMELINE.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 17319,
+      "sha256": "30079615dda9e3d81ecd768512b6593d31ee4459786d5f9a15e9912990a5f1ab"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\OFFER_001_STYLE_01_V5_3_FINAL_REVIEW.ass",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 8896,
+      "sha256": "3209ea8b0ba4e2100bba8b2ddd0e659b87dfab2ab2ee7d98ac2c2ddcde8a4ee1"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\OFFER_001_STYLE_01_V5_3_RENDER_MANIFEST.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 2257,
+      "sha256": "54c9efaf222a78d28e81b48701b09b0b732f19e90304815cc6b563c02b403df7"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v52_v53_cut_comparison.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 1759,
+      "sha256": "939cbd809811ad082ae6fac0b5923d0585840fba7b7621488b7fafe9afe8ac81"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_motion_trajectory.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 394398,
+      "sha256": "2de7881a5287f873601c560bf02d7f05d590afa71e12d97ca78827b74dde28b2"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_image_registration.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 9293,
+      "sha256": "d46029d68e87b83efa37a610223b0610260a45b36dd01e0e24edd0f82d77176f"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_postrender_verification.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 407,
+      "sha256": "ab4b480e9701d9bb273d94acc997686a122b2315fb8d4e90fe32815ffb145f45"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_render_receipt.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 3102,
+      "sha256": "a3036187c6c73fb0e28bc2911043c18bbc0fc90863c7cbbecb694f1d0276d856"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_manifest_validation.json",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 137,
+      "sha256": "a04aa9e171c15aa126696923aa78a6b27968337821142eed0e1bfa0a11ddf737"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\build_v53_plan.py",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 14347,
+      "sha256": "b726551828894611bdede6f75c64305cf545eabb134c0cf9f6b55aa0f079c4d4"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\prepare_v53_media.py",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 5950,
+      "sha256": "50a82c8d1f0dbac0d7ea20989ccac71df7c42b838bd98e2ce0f337df0813988a"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\samples\\v53_final_contact.jpg",
+      "kind": "implementation_evidence",
+      "version": "V5.3",
+      "use": "Historical implementation or qualification evidence",
+      "availability": "retained",
+      "size_bytes": 88756,
+      "sha256": "334593ba8953176301dbccd1cd6b79585af5aacb1fa402fe292f4f56513dcfee"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_FINAL_20261213.mp4",
+      "kind": "render_artifact",
+      "version": "initial baseline",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 25248475,
+      "sha256": "4e27deed9ed68a765be52c302cf5f496dd6fbcba18caf4e3a3271b397587109f"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V2_1_REVIEW_20261213.mp4",
+      "kind": "render_artifact",
+      "version": "V2.1",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24903455,
+      "sha256": "995434e77c72c286d82494f4379769e6d0e989a3b20df953c571068f9775e499"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V3_0_REVIEW_20261214.mp4",
+      "kind": "render_artifact",
+      "version": "V3.0",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24372782,
+      "sha256": "e6b512df6b9698e30027e96e5145228f7442f04d7be4ef22c843ec6311070935"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V4_0_REVIEW_20261214.mp4",
+      "kind": "render_artifact",
+      "version": "V4.0",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24174324,
+      "sha256": "4f653834c0996ba9b719140fdf23ec319eedcbe4f5d29ddb137410f110d69e83"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V5_0_REVIEW.mp4",
+      "kind": "render_artifact",
+      "version": "V5.0",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24720965,
+      "sha256": "11eb83a4ef612d4ba7a42001a46bcf30e74c368cb7928a20bc51ba18fb50f8ce"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V5_1_FINAL_REVIEW.mp4",
+      "kind": "render_artifact",
+      "version": "V5.1",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24493546,
+      "sha256": "af29b4834eb62322482ee1efd1f5cb8589f148af2c39ea4f1c2ee32b1b667601"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V5_2_FINAL_REVIEW.mp4",
+      "kind": "render_artifact",
+      "version": "V5.2",
+      "use": "Historical comparison",
+      "availability": "retained",
+      "size_bytes": 24326683,
+      "sha256": "a72b850ae5a201096bd3a38aa4cc5d804004c84d8e756805074861661f35a07a"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\OFFER_001_IDENTIFICATION_STYLE_01_V5_3_FINAL_REVIEW.mp4",
+      "kind": "render_artifact",
+      "version": "V5.3",
+      "use": "Accepted reference",
+      "availability": "retained",
+      "size_bytes": 24190640,
+      "sha256": "a2d21a88405b99965d18b0bf02af685ab127421235e9fa5bbc5e48da081b29ea"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\V5_2_FINAL_IMPLEMENTATION_REPORT.md",
+      "kind": "engineering_report",
+      "version": "V5.2",
+      "use": "Decisions and limitations",
+      "availability": "retained",
+      "size_bytes": 8801,
+      "sha256": "a1530a34c9c01dd826440d1c2a5cc4031e68b6e1628a9463598deb5f4d3cfb0c"
+    },
+    {
+      "path": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\deliverables\\V5_3_FINAL_IMPLEMENTATION_REPORT.md",
+      "kind": "engineering_report",
+      "version": "V5.3",
+      "use": "Decisions and limitations",
+      "availability": "retained",
+      "size_bytes": 9269,
+      "sha256": "ffb86382f96978b4eecce1920e596467e24fec1712dc68fdf2119d6b6ea54da2"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\cd89533f-cc11-4901-97fb-3a5c1549b4f0\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V2.1",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 6886,
+      "sha256": "c6b7e8c35c4e819b1e0c2fb6a801e8dd16e81e83ec37d6cfbdd92770829fe7ee"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\5888ffd6-37b8-42b2-8bdc-4093a6c11a19\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V3.0",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 17185,
+      "sha256": "da24e9b6bf4db5a94413ae98268b50108152c2f0a81af0c4408e8cb29e4f77ae"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\c4d0b139-1abb-44ba-b73e-d76e519d72dc\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V4.0",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 17942,
+      "sha256": "acef591c750ce04c8507bcddf60a19d5da6275abbb00caeceedb597aaaf0e20c"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\d0bafff2-b9ad-4608-b562-811326f11733\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V5.0",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 27236,
+      "sha256": "70ee5281b4520bb468080616fc260230545756eeb71bb3abb42ff04754da68a2"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\c7255cdd-9ce7-4cbe-abe9-e9b82104d539\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V5.1",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 24698,
+      "sha256": "4bc0fde024eafbf78ab910a2011a5cdbe0241e176967b145ecf90f23f3b73303"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\526d250a-8bfd-4fef-b889-6edd70f50662\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V5.2",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 18795,
+      "sha256": "dc76923e6ab2a4dfcb1d4cb280759c2f196b3c7430630cfcf54f78ac35291b3d"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\9991f4ff-8b4d-438f-a74b-3627a1ad1df9\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V5.2",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 18795,
+      "sha256": "dc76923e6ab2a4dfcb1d4cb280759c2f196b3c7430630cfcf54f78ac35291b3d"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\a432df09-906a-4252-b881-97aed1a4a853\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "V5.3",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 24510,
+      "sha256": "ad36f3725e468ee7908682b302026e5e3fdfe5a7b50af9d4dd5567ceb4e0553c"
+    },
+    {
+      "path": "C:\\Users\\acer\\.codex\\attachments\\a772c6f1-cfc8-45d7-a121-4ec07ebeb87f\\Pasted text.txt",
+      "kind": "owner_directive",
+      "version": "Skill V1.0",
+      "use": "Owner intent and supersession; current directive confirms V5.3 acceptance",
+      "availability": "retained",
+      "size_bytes": 29968,
+      "sha256": "6f67a5b44e4b0ed0da85e7440cf5e260d6a2e72f9ad53d6e18ffdb4a49af3417"
+    }
+  ]
+}

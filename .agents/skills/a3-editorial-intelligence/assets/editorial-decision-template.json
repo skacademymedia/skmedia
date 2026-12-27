@@ -1,0 +1,29 @@
+{
+  "schema_version": "a3-editorial-decision/v1",
+  "identity": {
+    "content_id": null,
+    "style_id": null,
+    "editorial_standard": "V5.3",
+    "skill_version": "1.0",
+    "source_inputs": []
+  },
+  "narration": {
+    "approved_dialogue": null,
+    "duration_s": null,
+    "segments": [],
+    "events": []
+  },
+  "shots": [],
+  "camera": [],
+  "typography": [],
+  "review": {
+    "status": "DRAFT",
+    "validation_summary": "Populate from approved source evidence before review.",
+    "limitations": [],
+    "timing_uncertainty": [],
+    "technical_checks": [
+      "Validate frame feasibility, fonts, motion and rendered readability."
+    ],
+    "exceptions": []
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schema_version": "a3-content-delivery-batch/v1",
+  "jobs": [
+    {"input": "SET.json", "config": "CONFIG.json", "state": "STATE.json", "approval": "APPROVAL.json"}
+  ]
+}

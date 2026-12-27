@@ -1,0 +1,4 @@
+interface:
+  display_name: A3 FFmpeg Execution
+  short_description: Execute approved A3 editorial decisions and verify review renders.
+  default_prompt: Execute a READY A3 editorial decision using the approved V5.3 technical pipeline and return the verified review artifact and receipt.

@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "tests": [
+    {
+      "test": "draft template structurally valid",
+      "pass": true
+    },
+    {
+      "test": "adapted V5.3 reference passes schema and cross-field checks",
+      "pass": true
+    },
+    {
+      "test": "reject missing identity",
+      "pass": true
+    },
+    {
+      "test": "reject unknown cut event",
+      "pass": true
+    },
+    {
+      "test": "reject source too short",
+      "pass": true
+    },
+    {
+      "test": "reject gap in shots",
+      "pass": true
+    },
+    {
+      "test": "reject unverified join",
+      "pass": true
+    },
+    {
+      "test": "reject semicolon in caption",
+      "pass": true
+    },
+    {
+      "test": "reject caption wording changed",
+      "pass": true
+    },
+    {
+      "test": "reject invalid schema property",
+      "pass": true
+    },
+    {
+      "test": "reject unknown camera shot",
+      "pass": true
+    },
+    {
+      "test": "accepted video hash",
+      "pass": true
+    },
+    {
+      "test": "V5.3 caption bytes match V5.2",
+      "pass": true
+    },
+    {
+      "test": "six ordered reference shots",
+      "pass": true
+    },
+    {
+      "test": "reference cut frames",
+      "pass": true
+    },
+    {
+      "test": "reference motion events",
+      "pass": true
+    },
+    {
+      "test": "reference font roles present",
+      "pass": true
+    },
+    {
+      "test": "reference complete dialogue preserved",
+      "pass": true
+    },
+    {
+      "test": "relative Markdown links resolve",
+      "pass": true
+    },
+    {
+      "test": "all retained source hashes match",
+      "pass": true
+    }
+  ],
+  "count": 20,
+  "scope": "Structural and cross-field validation using the accepted reference, not a new render or unfamiliar content",
+  "limitations": [
+    "Semantic judgment and actual visual fit require editorial and technical review",
+    "Reference adapter uses narration end before final frame quantization"
+  ]
+}

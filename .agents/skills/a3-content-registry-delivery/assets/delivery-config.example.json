@@ -1,0 +1,21 @@
+{
+  "schema_version": "a3-content-delivery-config/v1",
+  "policy_version": "two-working-days/v1",
+  "cce_id": "122Iasn_klk_qn5M3QIzJY1-7imhZN2Pf0V87KYt_UqU",
+  "cce_tab": "CCE_MEDIA_REGISTRY",
+  "cse_id": "1jyuijvzCjzseY_mlReAPTyJ0oWWCAZYQzq1LBezyeE4",
+  "cse_tab": "Sheet1",
+  "destination_id": "1f4YIMHnlboUDEr35NrwHAE8J8gElnQhHwjq7LZ3tS4k",
+  "destination_tab": "Sheet1",
+  "folder_id": "1GKkO6QONxntYihKKRH9YrF_p2jRAkUx9",
+  "account_registry_id": "12aziDVV08bFZ9L_YtP47j8vL8Sl13kSviQbrN1IMczc",
+  "account_registry_tab": "Sheet1",
+  "timezone": "Asia/Kolkata",
+  "style_times": {"STYLE_01": "09:00", "STYLE_02": "12:00", "STYLE_03": "15:00", "STYLE_04": "18:00"},
+  "max_per_account_per_day": 4,
+  "accounts": ["ACC_001", "ACC_002", "ACC_003", "ACC_004"],
+  "accounts_verified": true,
+  "account_source_reference": "12aziDVV08bFZ9L_YtP47j8vL8Sl13kSviQbrN1IMczc/Sheet1/PE_ACCOUNT_ID",
+  "downstream_access_reference": "",
+  "consumed_statuses": []
+}

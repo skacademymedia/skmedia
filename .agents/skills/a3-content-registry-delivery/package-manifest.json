@@ -1,0 +1,158 @@
+{
+  "schema_version": "a3-skill-package-manifest/v1",
+  "skill": "a3-content-registry-delivery",
+  "version": "1.0",
+  "scope": "All skill files except this manifest",
+  "files": [
+    {
+      "path": "agents/openai.yaml",
+      "size_bytes": 276,
+      "sha256": "643c59aaa80b02bf1fed62da85288d95a36889f7f6b4a51b38c0ae5a21dcbad2"
+    },
+    {
+      "path": "assets/authorization.example.json",
+      "size_bytes": 370,
+      "sha256": "fbbee498f0a9c0a970ff932f9c0a141924ed3a9912012d8efb14f7e2ced924e6"
+    },
+    {
+      "path": "assets/delivery-config.example.json",
+      "size_bytes": 954,
+      "sha256": "a5ef483c9a78748d8272379c6ad4c41bc209eaf5dcc3d60bab4184b93be8e72e"
+    },
+    {
+      "path": "assets/delivery-receipt.schema.json",
+      "size_bytes": 1115,
+      "sha256": "a27a6efca83294ecc6e29bf141fec4328f14630ae552cfef09840b0638142ff3"
+    },
+    {
+      "path": "examples/batch.example.json",
+      "size_bytes": 175,
+      "sha256": "a3683d9420595d7b72b752df3099d5d635d8af3926bfad4657b1aaf01d62d08c"
+    },
+    {
+      "path": "examples/synthetic-content-set.json",
+      "size_bytes": 1426,
+      "sha256": "d689621c6c287cd835c198597fc2107ca18d9dd9bfc69439a8d5c803712180be"
+    },
+    {
+      "path": "references/cloud-installation.md",
+      "size_bytes": 1736,
+      "sha256": "c22c17ba6f02409205ecdc3c3ef8aa9064e6ab6c5244c46645a5deef9a02eeaf"
+    },
+    {
+      "path": "references/drive-and-recovery.md",
+      "size_bytes": 2416,
+      "sha256": "bb05a9a7a3200abe2f5c40c1f1337ee1ed777cac69a25626f04a179871be6722"
+    },
+    {
+      "path": "references/registry-contract.md",
+      "size_bytes": 1862,
+      "sha256": "336702fabf62d3c54d62650a1d536daa87f09ae226e56b9781bb98a795236a9b"
+    },
+    {
+      "path": "references/scheduling-rules.md",
+      "size_bytes": 1100,
+      "sha256": "f689d69d2bc662ac1de701f36c1f8a2cb5655f420e0e15dfa35172351b5a988e"
+    },
+    {
+      "path": "references/skill-02-integration.md",
+      "size_bytes": 1110,
+      "sha256": "de362c76a481c922c1e5ca53767cbec606b7a4db335116e5f63175bf06600e87"
+    },
+    {
+      "path": "scripts/deliver.py",
+      "size_bytes": 14046,
+      "sha256": "6ac74a1cd89a1f97b1a7b428592bb4cbde55c2dfd2c85865d8f2f4b054cc6377"
+    },
+    {
+      "path": "scripts/deliver_batch.py",
+      "size_bytes": 4249,
+      "sha256": "ae240418269ed38b2c7b3b9bf5582a4603e9245d612ef152248365ec3f564b0b"
+    },
+    {
+      "path": "scripts/delivery_receipt.py",
+      "size_bytes": 2416,
+      "sha256": "9846d7b9e92384b3d4a7999f33944c52c6ee82baf2f7daa0262545f4448ad957"
+    },
+    {
+      "path": "scripts/drive_delivery.py",
+      "size_bytes": 3763,
+      "sha256": "2838b49481ca89212f7a2e39759c5874379514d8fbbca2e1d67490365cad0397"
+    },
+    {
+      "path": "scripts/google_adapter.py",
+      "size_bytes": 18246,
+      "sha256": "d0caa78767b0fd7add101afc324a6e2fd6a10a429f52bd60799c135c18e45df0"
+    },
+    {
+      "path": "scripts/input_identity.py",
+      "size_bytes": 5131,
+      "sha256": "e245d267633c09f73fc7162b1ca824a1725b6b57554c221707d6ec76cecc39ee"
+    },
+    {
+      "path": "scripts/registry_records.py",
+      "size_bytes": 3706,
+      "sha256": "8f7bbafc393dc40549780514c29ffc5419af41bcafcf1d40769914a72036261a"
+    },
+    {
+      "path": "scripts/requirements.txt",
+      "size_bytes": 53,
+      "sha256": "077dcd8772656d7ce110aa5b4175c52458fec19ed2b24f039dc73af7a81f7315"
+    },
+    {
+      "path": "scripts/scheduling.py",
+      "size_bytes": 4128,
+      "sha256": "4fae94281cc7ac5267cd1e944dff0bb2dd9df55b2258d666be7352b2cba5ff14"
+    },
+    {
+      "path": "scripts/seo_metadata.py",
+      "size_bytes": 2300,
+      "sha256": "6333c4199f3e086e0759b5e5a0dbea7569b5a147422e2734d1dd56586cfc8938"
+    },
+    {
+      "path": "SKILL.md",
+      "size_bytes": 1956,
+      "sha256": "691db7a1791a6d795c5f079571b659d1224c671bd4937f54c0ee91e2965e84ed"
+    },
+    {
+      "path": "tests/qualify_synthetic.py",
+      "size_bytes": 3308,
+      "sha256": "5f24ffde3842bec1a7d48e90d94949b2008a8213f09c03d3e297f793cc677f9f"
+    },
+    {
+      "path": "tests/requirements.txt",
+      "size_bytes": 20,
+      "sha256": "117bb7857e2106917057761be56b51e26df4b9c0e3ebdbcf48a992e94534c6ac"
+    },
+    {
+      "path": "tests/test_adapter.py",
+      "size_bytes": 2976,
+      "sha256": "43a7e372e100e6020240fa81c04ce490b29c8c6ff0977cf77a21903070d1f863"
+    },
+    {
+      "path": "tests/test_batch.py",
+      "size_bytes": 2327,
+      "sha256": "3d2dfea1b683f9755a527ad984fe01ef3d7718599d2400d0c3316f4235b49fdb"
+    },
+    {
+      "path": "tests/test_delivery.py",
+      "size_bytes": 20547,
+      "sha256": "ac507cc962678bbbcb4b6becf1008a67a870245734bdaafc8dd2a7f0feaba9ca"
+    },
+    {
+      "path": "tests/test_gates.py",
+      "size_bytes": 2269,
+      "sha256": "edba3d216aba01119d5b9e795883977e5ca5474b3b15a90199d27bf4a0a853b0"
+    },
+    {
+      "path": "tests/test_source_reads.py",
+      "size_bytes": 1839,
+      "sha256": "c0297dd0699f42d1305b77b1094375857b34e63a2fd8390216f6f5d238c29f35"
+    },
+    {
+      "path": "tests/validate_schema.py",
+      "size_bytes": 1233,
+      "sha256": "5a7952f1a89d5c4f3de573d44759a9bd0f59a6327568ad650d262383f2534484"
+    }
+  ]
+}

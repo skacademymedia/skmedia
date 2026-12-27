@@ -1,0 +1,4 @@
+interface:
+  display_name: "A3 Content Registry Delivery"
+  short_description: "Plan and deliver verified Edit Room videos and registry records"
+  default_prompt: "Use $a3-content-registry-delivery to validate a complete four-style set and produce a read-only delivery plan."

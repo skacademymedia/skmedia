@@ -1,0 +1,12 @@
+{
+  "schema_version": "a3-content-delivery-input/v1",
+  "content_id": "SYNTHETIC_IDENTIFICATION",
+  "offer_id": "SYNTHETIC_OFFER",
+  "content_type": "IDENTIFICATION",
+  "styles": [
+    {"style_id": "STYLE_01", "offer_id": "SYNTHETIC_OFFER", "content_type": "IDENTIFICATION", "video": "STYLE_01.mp4", "execution_receipt": "STYLE_01-receipt.json", "technical_verification": "STYLE_01-verification.json", "verified_at": "2027-01-08T12:00:00+05:30", "completion_evidence": "synthetic fixture"},
+    {"style_id": "STYLE_02", "offer_id": "SYNTHETIC_OFFER", "content_type": "IDENTIFICATION", "video": "STYLE_02.mp4", "execution_receipt": "STYLE_02-receipt.json", "technical_verification": "STYLE_02-verification.json", "verified_at": "2027-01-08T12:00:00+05:30", "completion_evidence": "synthetic fixture"},
+    {"style_id": "STYLE_03", "offer_id": "SYNTHETIC_OFFER", "content_type": "IDENTIFICATION", "video": "STYLE_03.mp4", "execution_receipt": "STYLE_03-receipt.json", "technical_verification": "STYLE_03-verification.json", "verified_at": "2027-01-08T12:00:00+05:30", "completion_evidence": "synthetic fixture"},
+    {"style_id": "STYLE_04", "offer_id": "SYNTHETIC_OFFER", "content_type": "IDENTIFICATION", "video": "STYLE_04.mp4", "execution_receipt": "STYLE_04-receipt.json", "technical_verification": "STYLE_04-verification.json", "verified_at": "2027-01-08T12:00:00+05:30", "completion_evidence": "synthetic fixture"}
+  ]
+}

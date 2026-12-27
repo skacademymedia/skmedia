@@ -1,0 +1,13 @@
+{
+  "schema_version": "a3-content-delivery-authorization/v1",
+  "authorized": false,
+  "single_writer_confirmed": false,
+  "owner_reference": "",
+  "content_id": "",
+  "offer_id": "",
+  "destination_id": "1f4YIMHnlboUDEr35NrwHAE8J8gElnQhHwjq7LZ3tS4k",
+  "folder_id": "1GKkO6QONxntYihKKRH9YrF_p2jRAkUx9",
+  "input_sha256": "",
+  "config_sha256": "",
+  "expires_at": ""
+}

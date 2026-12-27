@@ -1,0 +1,26 @@
+{
+  "shot01": {
+    "path": "<source-directory>/clip01.mp4",
+    "trim_in_frame": 0
+  },
+  "shot02": {
+    "path": "<source-directory>/clip02.mp4",
+    "trim_in_frame": 0
+  },
+  "shot03": {
+    "path": "<source-directory>/clip03.mp4",
+    "trim_in_frame": 0
+  },
+  "shot04": {
+    "path": "<source-directory>/clip04.mp4",
+    "trim_in_frame": 0
+  },
+  "shot05": {
+    "path": "<source-directory>/clip05.mp4",
+    "trim_in_frame": 0
+  },
+  "shot06": {
+    "path": "<source-directory>/clip06.mp4",
+    "trim_in_frame": 0
+  }
+}

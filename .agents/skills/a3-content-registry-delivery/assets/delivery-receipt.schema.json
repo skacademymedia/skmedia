@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A3 Content Delivery Receipt",
+  "type": "object",
+  "required": ["schema_version", "binding", "created_at", "uploads", "events"],
+  "properties": {
+    "schema_version": {"const": "a3-content-delivery-receipt/v1"},
+    "binding": {
+      "type": "object",
+      "required": ["identity", "config_sha256", "seo"],
+      "properties": {
+        "identity": {"type": "object", "required": ["content_id", "offer_id", "content_type", "styles"]},
+        "config_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "seo": {"type": "object", "required": ["document_id", "text_sha256", "cta", "caption", "hashtags"]}
+      }
+    },
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "allocated_date": {"type": "string", "format": "date"},
+    "target_date": {"type": "string", "format": "date"},
+    "uploads": {"type": "object"},
+    "events": {"type": "array", "items": {"type": "object", "required": ["at", "event"]}},
+    "state": {"type": "string"}
+  }
+}

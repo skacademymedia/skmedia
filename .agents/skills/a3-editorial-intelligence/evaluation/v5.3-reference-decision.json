@@ -1,0 +1,890 @@
+{
+  "schema_version": "a3-editorial-decision/v1",
+  "identity": {
+    "content_id": "OFFER_001_IDENTIFICATION",
+    "style_id": "STYLE_01",
+    "editorial_standard": "V5.3",
+    "skill_version": "1.0",
+    "source_inputs": [
+      {
+        "kind": "audio_doc",
+        "reference": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\v53_audio_doc_verification.json",
+        "sha256": "8da2399f1ca17fcaaa2981e522ac78bc20c72ee08b42317361388633d4e4cf2a"
+      },
+      {
+        "kind": "narration",
+        "reference": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\narration.mp3",
+        "sha256": "8dfe9320941325f8995514ed8700544b670c78cb8d6545761fe0ca53499abf06"
+      },
+      {
+        "kind": "captions",
+        "reference": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt",
+        "sha256": "594477a8d2cfe9c7bcaf155ee95071b9d87e17ab5127a79cb3581d6412849936"
+      },
+      {
+        "kind": "director",
+        "reference": "Director references in V5.3 editing timeline",
+        "sha256": null
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip01.mp4",
+        "sha256": "9e21d5a65a1adeca755f93bcaae0d063d688737560bf9759f33b393df77acc00"
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip02.mp4",
+        "sha256": "ab1970f5f6561ddafd519f8d1445fd89d44031dec9e810fbdb7abd61c8689a74"
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip03.mp4",
+        "sha256": "b1ad5f501cd498668f8b680fb5743e6a55eff0037a2c816a49200450d99ea433"
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip04.mp4",
+        "sha256": "2adda2c642a514f97481ad16995c6899da445f34509fd120984453d998f3229e"
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip05.mp4",
+        "sha256": "b6185f068c3de556660f74216ad11e3539848c2bc6dfa59ec23118f199b08359"
+      },
+      {
+        "kind": "source_shot",
+        "reference": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip06.mp4",
+        "sha256": "efb9a45cd8f55ae53181e6579e0c985311eb60125151bed65014d1a1d10c4bfe"
+      }
+    ]
+  },
+  "narration": {
+    "approved_dialogue": "Evening screen close pannumbodhu neck romba tight-aa irukka? Continuous focus-la neram poradhey theriyadhu; adhu kitta stiffness-aa maarum. Udaney label podama, desk timing matrum feel-a simple-aa note pannunga. Desk work neck pain pattern-a innum theliva purinjikka, namma free Neck Pain PDF-la full guide irukku. Comment-la NECK nu type pannunga, ungalukku DM-la anuppurom.",
+    "duration_s": 24.672,
+    "segments": [
+      {
+        "id": "C1",
+        "text": "Evening screen close pannumbodhu",
+        "window": {
+          "start_s": 0.286,
+          "end_s": 2.1310000000000002
+        },
+        "role": "hook",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "neck romba tight-aa irukka?",
+        "window": {
+          "start_s": 2.1310000000000002,
+          "end_s": 3.6879999999999997
+        },
+        "role": "problem",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Continuous focus-la neram poradhey",
+        "window": {
+          "start_s": 4.189,
+          "end_s": 6.181
+        },
+        "role": "problem",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "theriyadhu; adhu kitta stiffness-aa maarum.",
+        "window": {
+          "start_s": 6.181,
+          "end_s": 8.7
+        },
+        "role": "explanation",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Udaney label podama, desk timing",
+        "window": {
+          "start_s": 8.7,
+          "end_s": 10.917
+        },
+        "role": "instruction",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "matrum feel-a simple-aa note pannunga.",
+        "window": {
+          "start_s": 10.917,
+          "end_s": 13.55
+        },
+        "role": "instruction",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Desk work neck pain pattern-a",
+        "window": {
+          "start_s": 13.55,
+          "end_s": 15.609
+        },
+        "role": "explanation",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C8",
+        "text": "innum theliva purinjikka, namma free",
+        "window": {
+          "start_s": 15.609,
+          "end_s": 18.164
+        },
+        "role": "benefit",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C9",
+        "text": "Neck Pain PDF-la full guide irukku.",
+        "window": {
+          "start_s": 18.164,
+          "end_s": 20.649
+        },
+        "role": "benefit",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C10",
+        "text": "Comment-la NECK nu type pannunga,",
+        "window": {
+          "start_s": 20.947,
+          "end_s": 23.03
+        },
+        "role": "cta",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      },
+      {
+        "id": "C11",
+        "text": "ungalukku DM-la anuppurom.",
+        "window": {
+          "start_s": 23.03,
+          "end_s": 24.672
+        },
+        "role": "cta",
+        "confidence": "estimated",
+        "evidence": [
+          "Accepted SRT cue and Audio Doc readback"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "A01",
+        "segment_id": "C1",
+        "kind": "sentence_start",
+        "window": {
+          "start_s": 0.286083,
+          "end_s": 0.286083
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg silence end and cue 1"
+        ]
+      },
+      {
+        "id": "A02",
+        "segment_id": "C1",
+        "kind": "clause_boundary",
+        "window": {
+          "start_s": 2.131,
+          "end_s": 2.131
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "SRT cue 1/2 boundary; no measured pause"
+        ]
+      },
+      {
+        "id": "A03",
+        "segment_id": "C3",
+        "kind": "sentence_end",
+        "window": {
+          "start_s": 3.687628,
+          "end_s": 4.18942
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg silencedetect and SRT cue 2/3"
+        ]
+      },
+      {
+        "id": "A04",
+        "segment_id": "C4",
+        "kind": "clause_boundary",
+        "window": {
+          "start_s": 6.96337,
+          "end_s": 7.19187
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg pause within cue 4; semantic association from Audio Doc"
+        ]
+      },
+      {
+        "id": "A05",
+        "segment_id": "C5",
+        "kind": "sentence_end",
+        "window": {
+          "start_s": 8.71004,
+          "end_s": 9.14608
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "Two detected quiet intervals separated by a brief sound; SRT cue 4/5"
+        ]
+      },
+      {
+        "id": "A06",
+        "segment_id": "C5",
+        "kind": "clause_boundary",
+        "window": {
+          "start_s": 10.652408,
+          "end_s": 10.8892
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg pause inside cue 5; cue 6 begins 10.917"
+        ]
+      },
+      {
+        "id": "A07",
+        "segment_id": "C6",
+        "kind": "natural_pause",
+        "window": {
+          "start_s": 11.759858,
+          "end_s": 11.9074
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg silence inside cue 6"
+        ]
+      },
+      {
+        "id": "A08",
+        "segment_id": "C6",
+        "kind": "sentence_start",
+        "window": {
+          "start_s": 13.55,
+          "end_s": 13.55
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "SRT cue 7 and Audio Doc sentence boundary"
+        ]
+      },
+      {
+        "id": "A09",
+        "segment_id": "C7",
+        "kind": "natural_pause",
+        "window": {
+          "start_s": 14.0317,
+          "end_s": 14.4442
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "Two detected quiet intervals separated by a brief sound"
+        ]
+      },
+      {
+        "id": "A10",
+        "segment_id": "C7",
+        "kind": "clause_boundary",
+        "window": {
+          "start_s": 15.609,
+          "end_s": 15.609
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "SRT cue 7/8 boundary; no verified silence or word timestamp"
+        ]
+      },
+      {
+        "id": "A11",
+        "segment_id": "C8",
+        "kind": "natural_pause",
+        "window": {
+          "start_s": 17.714317,
+          "end_s": 17.8719
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg pause within cue 8, cue 9 begins 18.164"
+        ]
+      },
+      {
+        "id": "A12",
+        "segment_id": "C8",
+        "kind": "keyword_emphasis",
+        "window": {
+          "start_s": 18.164,
+          "end_s": 18.164
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "SRT cue 9"
+        ]
+      },
+      {
+        "id": "A13",
+        "segment_id": "C9",
+        "kind": "sentence_end",
+        "window": {
+          "start_s": 20.648658,
+          "end_s": 20.9467
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg silence and SRT cue 10 start at 20.947"
+        ]
+      },
+      {
+        "id": "A14",
+        "segment_id": "C10",
+        "kind": "natural_pause",
+        "window": {
+          "start_s": 22.911117,
+          "end_s": 23.1062
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFmpeg silence and SRT cue 11"
+        ]
+      },
+      {
+        "id": "A15",
+        "segment_id": "C11",
+        "kind": "cta_end",
+        "window": {
+          "start_s": 24.672,
+          "end_s": 24.672
+        },
+        "confidence": "estimated",
+        "evidence": [
+          "FFprobe duration and SRT cue 11 end"
+        ]
+      }
+    ]
+  },
+  "shots": [
+    {
+      "shot_id": "shot01",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip01.mp4",
+      "segment_ids": [
+        "C1",
+        "C2"
+      ],
+      "purpose": "Start on the face/neck at the desk and establish the discomfort before the first second ends.",
+      "start_s": 0.0,
+      "end_s": 2.1333333333333333,
+      "start_window": {
+        "start_s": 0.0,
+        "end_s": 0.0
+      },
+      "end_window": {
+        "start_s": 2.1333333333333333,
+        "end_s": 2.1333333333333333
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 2.1333333333333333,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": null,
+      "cut_reason": "Opening hook"
+    },
+    {
+      "shot_id": "shot02",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip02.mp4",
+      "segment_ids": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "purpose": "Keep the laptop context visible while the problem becomes clear; natural source movement carries this section.",
+      "start_s": 2.1333333333333333,
+      "end_s": 7.0,
+      "start_window": {
+        "start_s": 2.1333333333333333,
+        "end_s": 2.1333333333333333
+      },
+      "end_window": {
+        "start_s": 7.0,
+        "end_s": 7.0
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 4.866666666666667,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": "A02",
+      "cut_reason": "Retain the accepted hook cut as the question turns from the screen to neck tightness."
+    },
+    {
+      "shot_id": "shot03",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip03.mp4",
+      "segment_ids": [
+        "C4",
+        "C5"
+      ],
+      "purpose": "Show the physical response, then hand off to notebook imagery as the narration moves from symptom to action.",
+      "start_s": 7.0,
+      "end_s": 10.866666666666667,
+      "start_window": {
+        "start_s": 7.0,
+        "end_s": 7.0
+      },
+      "end_window": {
+        "start_s": 10.866666666666667,
+        "end_s": 10.866666666666667
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 3.866666666666667,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": "A04",
+      "cut_reason": "Cut during the measured pause as the stiffness consequence begins."
+    },
+    {
+      "shot_id": "shot04",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip04.mp4",
+      "segment_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "purpose": "Move from desk symptom to a visible notebook/guide context.",
+      "start_s": 10.866666666666667,
+      "end_s": 15.666666666666666,
+      "start_window": {
+        "start_s": 10.866666666666667,
+        "end_s": 10.866666666666667
+      },
+      "end_window": {
+        "start_s": 15.666666666666666,
+        "end_s": 15.666666666666666
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 4.799999999999999,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": "A06",
+      "cut_reason": "Cut to the notebook during the pause between desk timing and the next item in the instruction."
+    },
+    {
+      "shot_id": "shot05",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip05.mp4",
+      "segment_ids": [
+        "C8",
+        "C9"
+      ],
+      "purpose": "Use the written notes as a bridge to the guide; add one restrained detail push as the guide is named.",
+      "start_s": 15.666666666666666,
+      "end_s": 20.666666666666668,
+      "start_window": {
+        "start_s": 15.666666666666666,
+        "end_s": 15.666666666666666
+      },
+      "end_window": {
+        "start_s": 20.666666666666668,
+        "end_s": 20.666666666666668
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 5.000000000000002,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": "A10",
+      "cut_reason": "Move to the closer notebook as the explanation continues toward understanding the pattern. The cue boundary is approximate and the source duration limits a later CTA cut."
+    },
+    {
+      "shot_id": "shot06",
+      "source_ref": "/srv/a3-cce-edit-room/assets/a3cce_offer001_identification_style01_v1/clip06.mp4",
+      "segment_ids": [
+        "C10",
+        "C11"
+      ],
+      "purpose": "Reveal the phone's NECK callout at the CTA pause and keep it visible to the last word.",
+      "start_s": 20.666666666666668,
+      "end_s": 24.672,
+      "start_window": {
+        "start_s": 20.666666666666668,
+        "end_s": 20.666666666666668
+      },
+      "end_window": {
+        "start_s": 24.672,
+        "end_s": 24.672
+      },
+      "source_duration_s": 5.0,
+      "selected_duration_s": 4.005333333333333,
+      "feasibility_evidence": "V5.3 timeline source duration and selected trim",
+      "cut_event_id": "A13",
+      "cut_reason": "Reveal the phone during the pause before the comment CTA."
+    }
+  ],
+  "camera": [
+    {
+      "id": "Z01",
+      "shot_id": "shot01",
+      "action": "ZOOM_IN",
+      "event_id": "A01",
+      "start_s": 0.3,
+      "end_s": 1.2,
+      "subject": "Start on the face/neck at the desk and establish the discomfort before the first second ends.",
+      "focus_normalized": {
+        "x": 0.5,
+        "y": 0.4
+      },
+      "intent": "Emphasize the opening screen and neck question.",
+      "framing_restrictions": [
+        "Keep relevant subject in frame and anchor stable"
+      ]
+    },
+    {
+      "id": "HOLD-shot02",
+      "shot_id": "shot02",
+      "action": "HOLD",
+      "event_id": null,
+      "start_s": 2.1333333333333333,
+      "end_s": 7.0,
+      "subject": "Keep the laptop context visible while the problem becomes clear; natural source movement carries this section.",
+      "focus_normalized": null,
+      "intent": "Preserve source movement and caption attention",
+      "framing_restrictions": []
+    },
+    {
+      "id": "Z02",
+      "shot_id": "shot03",
+      "action": "ZOOM_IN",
+      "event_id": "A04",
+      "start_s": 7.2,
+      "end_s": 8.0,
+      "subject": "Show the physical response, then hand off to notebook imagery as the narration moves from symptom to action.",
+      "focus_normalized": {
+        "x": 0.5,
+        "y": 0.4
+      },
+      "intent": "Emphasize the stiffness consequence as the phrase resumes.",
+      "framing_restrictions": [
+        "Keep relevant subject in frame and anchor stable"
+      ]
+    },
+    {
+      "id": "Z03",
+      "shot_id": "shot03",
+      "action": "ZOOM_OUT",
+      "event_id": "A05",
+      "start_s": 9.166666666666666,
+      "end_s": 9.966666666666667,
+      "subject": "Show the physical response, then hand off to notebook imagery as the narration moves from symptom to action.",
+      "focus_normalized": {
+        "x": 0.5,
+        "y": 0.4
+      },
+      "intent": "Return from the symptom detail to context as the advice begins.",
+      "framing_restrictions": [
+        "Keep relevant subject in frame and anchor stable"
+      ]
+    },
+    {
+      "id": "HOLD-shot04",
+      "shot_id": "shot04",
+      "action": "HOLD",
+      "event_id": null,
+      "start_s": 10.866666666666667,
+      "end_s": 15.666666666666666,
+      "subject": "Move from desk symptom to a visible notebook/guide context.",
+      "focus_normalized": null,
+      "intent": "Preserve source movement and caption attention",
+      "framing_restrictions": []
+    },
+    {
+      "id": "Z04",
+      "shot_id": "shot05",
+      "action": "ZOOM_IN",
+      "event_id": "A11",
+      "start_s": 17.9,
+      "end_s": 18.833333333333332,
+      "subject": "Use the written notes as a bridge to the guide; add one restrained detail push as the guide is named.",
+      "focus_normalized": {
+        "x": 0.5,
+        "y": 0.65
+      },
+      "intent": "Emphasize the guide as it is introduced.",
+      "framing_restrictions": [
+        "Keep relevant subject in frame and anchor stable"
+      ]
+    },
+    {
+      "id": "Z05",
+      "shot_id": "shot06",
+      "action": "ZOOM_IN",
+      "event_id": "A13",
+      "start_s": 20.966666666666665,
+      "end_s": 21.833333333333332,
+      "subject": "Reveal the phone's NECK callout at the CTA pause and keep it visible to the last word.",
+      "focus_normalized": {
+        "x": 0.64,
+        "y": 0.49
+      },
+      "intent": "Emphasize the phone and NECK instruction as the CTA starts.",
+      "framing_restrictions": [
+        "Keep relevant subject in frame and anchor stable"
+      ]
+    }
+  ],
+  "typography": [
+    {
+      "cue_id": "C1",
+      "text": "Evening screen close pannumbodhu",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#1",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "Evening",
+        "screen"
+      ],
+      "script_spans": [
+        "close",
+        "pannumbodhu"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C2",
+      "text": "neck romba tight-aa irukka?",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#2",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "neck",
+        "tight-aa"
+      ],
+      "script_spans": [
+        "irukka?"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C3",
+      "text": "Continuous focus-la neram poradhey",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#3",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "Continuous",
+        "focus-la"
+      ],
+      "script_spans": [
+        "neram",
+        "poradhey"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C4",
+      "text": "theriyadhu, adhu kitta stiffness-aa maarum.",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#4",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "stiffness-aa"
+      ],
+      "script_spans": [
+        "maarum."
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C5",
+      "text": "Udaney label podama, desk timing",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#5",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "label"
+      ],
+      "script_spans": [
+        "desk",
+        "timing"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C6",
+      "text": "matrum feel-a simple-aa note pannunga.",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#6",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "note"
+      ],
+      "script_spans": [
+        "simple-aa"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C7",
+      "text": "Desk work neck pain pattern-a",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#7",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "neck",
+        "pain"
+      ],
+      "script_spans": [
+        "pattern-a"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C8",
+      "text": "innum theliva purinjikka, namma free",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#8",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "free"
+      ],
+      "script_spans": [
+        "namma"
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C9",
+      "text": "Neck Pain PDF-la full guide irukku.",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#9",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "Neck",
+        "PDF-la"
+      ],
+      "script_spans": [
+        "irukku."
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C10",
+      "text": "Comment-la NECK nu type pannunga,",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#10",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "NECK"
+      ],
+      "script_spans": [],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    },
+    {
+      "cue_id": "C11",
+      "text": "ungalukku DM-la anuppurom.",
+      "timing_ref": "D:\\A3 ENGINEERING\\CCE_EDIT_ROOM_SOURCE\\evidence\\editorial-quality-v5.3-20261216\\captions_original.srt#11",
+      "primary_role": "Poppins SemiBold",
+      "secondary_role": "Dancing Script SemiBold",
+      "keyword_spans": [
+        "DM-la"
+      ],
+      "script_spans": [
+        "anuppurom."
+      ],
+      "animation_intent": "Fixed-anchor pop, selective script reveal and weighted karaoke",
+      "readability_restrictions": [
+        "Compact two-line maximum",
+        "Check contrast and actual glyph fit"
+      ]
+    }
+  ],
+  "review": {
+    "status": "READY",
+    "validation_summary": "Offline adaptation of the accepted V5.3 reference for contract qualification only",
+    "limitations": [
+      "Word associations estimated",
+      "Original audio joins unverified",
+      "Last shot end uses narration time before output frame rounding"
+    ],
+    "timing_uncertainty": [
+      "Cue and measured pause evidence, not verified word timestamps"
+    ],
+    "technical_checks": [
+      "Check output frame quantization and source feasibility",
+      "Check font fit and motion in separately authorized execution"
+    ],
+    "exceptions": []
+  }
+}

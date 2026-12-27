@@ -109,3 +109,12 @@ mechanism, not a Google Drive downloader.
 The reusable skill is `.agents/skills/a3-cce-edit-room/SKILL.md`. Its support
 by a dedicated hosted Codex origin, recurring scheduler and deployed worker
 remain unqualified. See the V1.4 report and checkpoint before live use.
+
+## Three-skill qualification
+
+The separately packaged editorial intelligence, FFmpeg execution and content
+registry delivery skills are installed under `.agents/skills/`. Their setup,
+synthetic test commands, credential boundaries and qualification status are
+documented in [A3 skills Cloud setup](docs/A3_SKILLS_CLOUD_SETUP.md) and the
+[Combined Phase 01 report](docs/COMBINED_PHASE_01_REPORT.md). Do not use their
+render or delivery operations without separate explicit authorization.

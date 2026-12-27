@@ -1,0 +1,17 @@
+{
+  "Poppins SemiBold": {
+    "file": "fonts/Poppins-SemiBold.ttf",
+    "sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286",
+    "license": "fonts/Poppins-OFL.txt"
+  },
+  "Poppins Bold": {
+    "file": "fonts/Poppins-Bold.ttf",
+    "sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+    "license": "fonts/Poppins-OFL.txt"
+  },
+  "Dancing Script SemiBold": {
+    "file": "fonts/DancingScript-SemiBold.ttf",
+    "sha256": "e85f823202b3b56049eb42a81ef7609c19e2a656d4867db826452148b3e2b21c",
+    "license": "fonts/DancingScript-OFL.txt"
+  }
+}
