@@ -44,7 +44,9 @@ The explicit Skill 02-to-Skill 03 adapter is
 references and per-style completion timestamps/evidence, then verifies the
 execution receipt, technical checks, MP4 digest and size. It does not invent
 missing identifiers or completion times. Its synthetic no-write contract test
-is `python3 -m unittest tests.test_three_skill_synthetic -v`. See the setup
+is `python3 -m unittest tests.test_three_skill_synthetic -v`; in-memory Google
+credential and Drive Doc export checks are covered by
+`python3 -m unittest tests.test_a3_google_auth_adapter -v`. See the setup
 document for the handoff JSON requirements and recovery procedure.
 
 Do not run a render, Drive upload, registry write, publication, or schedule

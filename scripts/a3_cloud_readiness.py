@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -104,6 +105,58 @@ def main():
         results["google_sheets_read"] = "PASS" if sheet_ok else "FAIL"
         results["google_drive_folder_read"] = "PASS" if drive_ok else "FAIL"
         results["google_drive_folder_can_add_children"] = "PASS" if can_add else "FAIL"
+
+        cse_id = urllib.parse.quote(config["cse_id"], safe="")
+        cse_range = urllib.parse.quote("'" + config["cse_tab"].replace("'", "''") + "'", safe="")
+        code, body = get(f"https://sheets.googleapis.com/v4/spreadsheets/{cse_id}/values/{cse_range}",
+                         sheets.token)
+        source_results = {}
+        if code == 200:
+            rows = json.loads(body).get("values", [])
+            headers = [str(value).strip().upper() for value in rows[0]] if rows else []
+            for column in ("CONTENT_SCRIPT", "AUDIO_DOC", "SEO_DOC"):
+                try:
+                    index = headers.index(column)
+                    link = next(row[index] for row in rows[1:] if index < len(row) and
+                                isinstance(row[index], str) and row[index].strip())
+                    match = re.search(r"docs\.google\.com/document/d/([A-Za-z0-9_-]+)", link)
+                    if not match:
+                        raise ValueError("link_format")
+                    doc_id = urllib.parse.quote(match.group(1), safe="")
+                    export = "https://www.googleapis.com/drive/v3/files/" + doc_id + "/export?mimeType=text%2Fplain"
+                    doc_status, doc_body = get(export, drive.token)
+                    source_results[column] = ("PASS" if doc_status == 200 and bool(doc_body)
+                                              else "FAIL")
+                except (ValueError, StopIteration, IndexError):
+                    source_results[column] = "FAIL"
+            try:
+                index = headers.index("AUDIO_LINK")
+                link = next(row[index] for row in rows[1:] if index < len(row) and
+                            isinstance(row[index], str) and row[index].strip())
+                match = re.search(r"/file/d/([A-Za-z0-9_-]+)", link)
+                if not match:
+                    query_id = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query).get("id", [])
+                    file_id = query_id[0] if query_id else ""
+                else:
+                    file_id = match.group(1)
+                if not file_id:
+                    raise ValueError("link_format")
+                url = ("https://www.googleapis.com/drive/v3/files/" +
+                       urllib.parse.quote(file_id, safe="") +
+                       "?fields=id,mimeType,capabilities(canDownload),trashed")
+                media_status, media_body = get(url, drive.token)
+                media = json.loads(media_body) if media_status == 200 else {}
+                source_results["AUDIO_LINK"] = (
+                    "PASS" if media.get("mimeType") and not media.get("trashed") and
+                    media.get("capabilities", {}).get("canDownload") else "FAIL")
+            except (ValueError, StopIteration, IndexError):
+                source_results["AUDIO_LINK"] = "FAIL"
+        else:
+            source_results = {key: "FAIL" for key in
+                              ("CONTENT_SCRIPT", "AUDIO_DOC", "SEO_DOC", "AUDIO_LINK")}
+        results["google_linked_source_reads"] = source_results
+        if set(source_results.values()) != {"PASS"}:
+            errors.append("linked_source_reads")
         results["google_requested_scope_counts"] = {
             "sheets": len(requested_sheets), "drive": len(requested_drive),
         }
