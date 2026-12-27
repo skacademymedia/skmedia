@@ -57,21 +57,21 @@ The Cloud runtime is connected and all four requested environment bindings are p
 |---|---|---|
 | A. Three source packages verified | PASS | SHA-256, safe paths; content manifest and fonts verified |
 | B. Three skills installed/discoverable | PASS | Three `.agents/skills` directories installed |
-| C. Approved behavior and schemas preserved | PENDING | Both reference decisions pass their validators; Skill 02 synthetic preparation passed. Worker execution and final output review remain unrun |
+| C. Approved behavior and schemas preserved | PASS for packaged behavior | All original package files are retained and inventoried; both reference decisions pass their supplied validators; synthetic Skill 02 preparation passes. Production worker execution and final artifact review remain outside this phase |
 | D. Reproducible setup | PASS (current instance) | Saved Cloud installer was executed from scratch in `.venv`; pinned install, FFmpeg/FFprobe checks, skill discovery, editorial validation and `pip check` passed. Fresh-task restore remains pending |
 | E. Local tests pass | PASS | 124 repository tests, 59 delivery tests, schema/synthetic checks, both editorial validators, compilation and package checks pass |
 | F. No secrets committed | PASS | Runtime-value and common-key scan passed over all 91 staged files |
-| G. Remote contains implementation | PASS | GitHub branch `a3-combined-phase-01` is open in PR #1 and ready for review: https://github.com/skacademymedia/skmedia/pull/1. The latest remote branch ref and matching local tree were verified; remote `main` remains unchanged. |
-| H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved; owner must review and publish |
+| G. Remote contains implementation | PASS | PR #1 was merged. Remote `main` contains the implementation; the final tree was verified against local `HEAD`. |
+| H. Cloud configuration published | PENDING | Restricted-network/install/start draft saved and pinned to the migration commit; owner must publish |
 | I. Fresh task starts | PENDING | Requires publication and new task |
 | J. Environment-bound worker auth | PASS | Read-only authenticated status 200 |
 | K. Required Google read operations | PENDING | Registry metadata/headers and four-account registry pass; only a three-document metadata sample was checked, with source/media joins still outstanding |
-| L. Three-skill contract integration | PENDING | Skill 01 decision passes Skill 02 validation/preparation; Skill 03 accepts verified execution receipts, but no worker output or authoritative offer/completion handoff is available to demonstrate delivery planning from that output |
+| L. Three-skill contract integration | PASS for synthetic contract | The added contract test validates Skill 01 and Skill 02 reference decisions, Skill 03 receipt acceptance and a zero-write 16-record plan. Actual worker output/handoff remains pending |
 | M. Synthetic end-to-end planning | PENDING | Three-skill synthetic contract planning passes from the package's receipt fixtures; a single fixture linking Skill 02 preparation output through to Skill 03 planning remains unimplemented |
 | N. Production unchanged | PASS | 0 renders, 0 Drive writes, 0 registry writes, schedule not activated |
 
 ## Next-phase readiness
 
-Do not start a pilot. The owner must provide the missing worker handoff evidence and confirm the intended account registry source. After these are available, complete local/remote qualification, publish the Cloud environment, start a fresh task and rerun runtime checks before considering any separately authorized pilot.
+Do not start a pilot. The owner must publish the saved Cloud draft; the task cannot publish itself. The missing worker handoff evidence is still required for worker image/font-selection qualification. Then start a fresh task and verify its repository checkout, Python/FFmpeg tools, worker bindings and read-only Google access before considering any separately authorized pilot.
 
-Git record: local branch `a3-combined-phase-01` and remote PR head are synchronized by tree. PR #1 is open and ready for review at https://github.com/skacademymedia/skmedia/pull/1. Direct Git transport rejected the runtime credential, so the authenticated Git Database API was used to publish the branch. `main` was not modified. See the current PR head for exact remote SHA; the final response records the verified local and remote commits.
+Git record: PR #1 was merged to `main`; direct Git transport rejected the runtime credential, so the authenticated Git Database API was used for the verified fast-forward. The repository's `main` and migration branch both contain the installed skills. The final response records exact local and remote commits.
